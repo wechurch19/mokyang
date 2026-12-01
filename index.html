@@ -510,6 +510,7 @@
     <div class="btns">
       <button class="btn gold" id="newAll" type="button">모두 읽음</button>
       <button class="btn light" id="sndBtn" type="button">🔊 소리 켜짐</button>
+      <button class="btn light" id="sndTest" type="button">🔔 소리 시험</button>
       <button class="btn light" id="newClose" type="button">닫기</button>
     </div>
   </div>
@@ -531,7 +532,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbxuTqADf1loTFckXYvkYRm3WssXzu5acnbkF8cBWGXdawSJUmWXb0bmWf2hFNd3ZsC6/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -767,10 +768,10 @@ function showSkeleton(){
 }
 
 /* ---------- 데이터 반영 ---------- */
-function applySnap(snap){
+function applySnap(snap,own){
   var dayChanged=S.data&&S.data.today!==snap.today;
   S.data=snap;S.lastLoad=Date.now();
-  processFeed(snap);
+  processFeed(snap,own);
   cacheSnap();
   if(!S.ym||dayChanged)S.ym=snap.ym;
   renderAll();
@@ -856,8 +857,8 @@ function feedSave(){
     prefSet(p[0]+S.role,JSON.stringify(arr));
   });
 }
-function feedUnread(){feedLoad();return (S.data&&S.data.feed||[]).filter(function(f){return f.by!==S.role&&!S.rd[fkey(f)];});}
-function isNew(k){feedLoad();return !!(S.data&&S.data.feed||[]).some(function(f){return fkey(f)===k&&f.by!==S.role&&!S.rd[k];});}
+function feedUnread(){feedLoad();return (S.data&&S.data.feed||[]).filter(function(f){return !S.rd[fkey(f)];});}
+function isNew(k){feedLoad();return !!(S.data&&S.data.feed||[]).some(function(f){return fkey(f)===k&&!S.rd[k];});}
 function feedTitle(f){return f.k==='memo'?'새 공유 메모':f.k==='ext'?f.src+'에 새 글이 올라왔습니다':'새 사역이 추가되었습니다';}
 function feedBody(f){
   if(f.k==='memo')return f.by+'님이 메모를 남겼습니다.';
@@ -931,7 +932,8 @@ function beep(){
   }
   if(!beepWeb())beepHint();
 }
-function processFeed(snap){
+/** own=true: 내가 이 기기에서 방금 저장해 돌아온 화면 → 내 글은 알리지 않음. 같은 직분이라도 다른 기기에서 올린 글은 알립니다. */
+function processFeed(snap,own){
   if(!snap||!S.role)return;
   feedLoad();
   var feed=snap.feed||[];
@@ -939,8 +941,9 @@ function processFeed(snap){
     S.an={};S.rd={};feed.forEach(function(f){S.an[fkey(f)]=1;S.rd[fkey(f)]=1;});
     feedSave();return;
   }
-  var fresh=feed.filter(function(f){return f.by!==S.role&&!S.an[fkey(f)];});
-  feed.forEach(function(f){S.an[fkey(f)]=1;if(f.by===S.role)S.rd[fkey(f)]=1;});
+  var mine=function(f){return own&&f.by===S.role;};
+  var fresh=feed.filter(function(f){return !mine(f)&&!S.an[fkey(f)];});
+  feed.forEach(function(f){if(!S.an[fkey(f)]&&mine(f))S.rd[fkey(f)]=1;S.an[fkey(f)]=1;});
   feedSave();
   if(!fresh.length)return;
   window.__fresh=(window.__fresh||0)+fresh.length;
@@ -983,9 +986,9 @@ function feedRender(){
 }
 function renderNewList(){
   var box=$('newList');clear(box);
-  var feed=(S.data.feed||[]).filter(function(f){return f.by!==S.role;}).slice(0,30);
+  var feed=(S.data.feed||[]).slice(0,30);
   $('sndBtn').textContent=soundOn()?'🔊 소리 켜짐':'🔇 소리 꺼짐';
-  if(!feed.length)box.appendChild(el('div','none','최근 2주 동안 다른 분이 올린 소식이 없습니다.'));
+  if(!feed.length)box.appendChild(el('div','none','최근 2주 동안 올라온 소식이 없습니다.'));
   feed.forEach(function(f){
     var r=el('button','nrow'+(S.rd[fkey(f)]?' read':''));r.type='button';
     r.appendChild(el('span','nk',(S.rd[fkey(f)]?'':'NEW ')+FEEDK[f.k]));
@@ -1042,7 +1045,7 @@ function mutate(change,request){
   S.inflight++;
   return request().then(function(res){
     S.inflight--;
-    if(S.inflight===0&&res&&res.snap)applySnap(res.snap);
+    if(S.inflight===0&&res&&res.snap)applySnap(res.snap,true);
     return res;
   },function(e){
     S.inflight--;
@@ -1446,6 +1449,7 @@ function init(){
   $('newBtn').addEventListener('click',openNew);
   $('newClose').addEventListener('click',function(){$('newModal').classList.remove('show');});
   $('newAll').addEventListener('click',function(){markRead(feedUnread().map(fkey));toast('모두 읽음으로 표시했습니다.');});
+  $('sndTest').addEventListener('click',function(){unlockAudio();var was=prefGet('snd');prefSet('snd','1');beep();prefSet('snd',was==null?'1':was);toast('알림음을 울렸습니다. 안 들리면 기기 음량과 무음(진동) 설정을 확인해 주세요.');});
   $('sndBtn').addEventListener('click',function(){prefSet('snd',soundOn()?'0':'1');if(soundOn())beep();renderNewList();});
   $('newModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show');});
   [['newWeek','week'],['newMonth','month'],['newDept','dept'],['newMemo','memo']].forEach(function(p){
@@ -1496,7 +1500,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=16,MIN_SERVER=9;
+var CLIENT_VER=17,MIN_SERVER=9;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
