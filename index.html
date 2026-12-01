@@ -532,7 +532,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycby5XyoKykQIAmulvhPlNKiMFTQ74tSQt9lX3Kp8enNEIFCSIH8HJZlgaa8b4SmwjM13/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -585,8 +585,9 @@ function shortMD(ymd){var p=ymd.split('-');return (+p[1])+'/'+(+p[2]);}
 function monthLabel(ym){var p=ym.split('-');return p[0].substring(2)+'년 '+(+p[1])+'월';}
 function addMonth(ym,n){var p=ym.split('-'),t=new Date(Date.UTC(+p[0],+p[1]-1+n,1));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1);}
 function nowStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
-function store(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}}
-function load(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}
+/* 입장 정보는 기기에 남겨 두어, 앱을 닫았다 열어도 직접 로그아웃하기 전까지 로그인이 유지됩니다 */
+function store(k,v){try{if(v==null){localStorage.removeItem(k);sessionStorage.removeItem(k);}else localStorage.setItem(k,v);}catch(e){try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e2){}}}
+function load(k){try{return localStorage.getItem(k)||sessionStorage.getItem(k);}catch(e){return null;}}
 function mine(by){return by===S.role;}
 function isTmp(id){return String(id).indexOf('tmp-')===0;}
 function tmpId(){return 'tmp-'+Date.now()+'-'+Math.floor(Math.random()*1000);}
@@ -1546,7 +1547,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=18,MIN_SERVER=11;
+var CLIENT_VER=19,MIN_SERVER=12;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
