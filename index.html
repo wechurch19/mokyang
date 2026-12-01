@@ -531,7 +531,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbxuTqADf1loTFckXYvkYRm3WssXzu5acnbkF8cBWGXdawSJUmWXb0bmWf2hFNd3ZsC6/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -864,25 +864,72 @@ function feedBody(f){
   if(f.k==='ext')return f.text;
   return f.by+' · '+shortMD(f.date)+'('+DOW[dowOf(f.date)]+') '+(f.time?f.time+' ':'')+f.text;
 }
-/** 알림음(짧은 두 음). 처음 한 번 화면을 터치해야 기기에서 소리가 허용됩니다. */
-var AC=null;
+/** 알림음(짧은 두 음). 기기 정책상 처음 한 번 화면을 터치해야 소리가 허용됩니다.
+ *  아이폰은 무음 스위치에서도 나도록 <audio>로 먼저 재생하고, 안 되면 WebAudio로 대신합니다. */
+var AC=null,AEL=null,AUNLOCKED=false,AHINT=false;
 function audioCtx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C){try{AC=new C();}catch(e){}}}return AC;}
-function unlockAudio(){var a=audioCtx();if(a&&a.state==='suspended'&&a.resume)a.resume();}
-['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,unlockAudio,{passive:true});});
+function makeWav(){
+  var sr=22050,notes=[[880,0,.3],[1318,.17,.3]],n=Math.floor(sr*.55),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));}
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(var i=0;i<n;i++){
+    var t=i/sr,x=0;
+    notes.forEach(function(q){var d=t-q[1];if(d>=0&&d<q[2]){x+=Math.sin(2*Math.PI*q[0]*d)*Math.min(1,d/.02)*Math.exp(-d*9)*.55;}});
+    v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true);
+  }
+  var bin='';var u=new Uint8Array(buf);for(var k=0;k<u.length;k++)bin+=String.fromCharCode(u[k]);
+  return 'data:audio/wav;base64,'+btoa(bin);
+}
+function audioEl(){
+  if(!AEL){try{AEL=new Audio();AEL.preload='auto';AEL.src=makeWav();AEL.setAttribute('playsinline','');}catch(e){AEL=null;}}
+  return AEL;
+}
+function unlockAudio(){
+  var a=audioCtx();
+  try{if(a&&a.state!=='running'&&a.resume)a.resume();}catch(e){}
+  if(AUNLOCKED)return;
+  var el=audioEl();if(!el)return;
+  try{                                           // 소리 없이 한 번 재생해 두면 이후 알림음이 허용됩니다
+    var vol=el.volume;el.muted=true;
+    var pr=el.play();
+    var done=function(){try{el.pause();el.currentTime=0;}catch(e){}el.muted=false;AUNLOCKED=true;};
+    if(pr&&pr.then)pr.then(done,function(){el.muted=false;});else done();
+  }catch(e){}
+}
+['pointerup','click','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,unlockAudio,{passive:true});});
 function soundOn(){return prefGet('snd')!=='0';}
-function beep(){
-  if(!soundOn())return;
-  window.__beeps=(window.__beeps||0)+1;
-  var a=audioCtx();if(!a)return;
+function beepWeb(){
+  var a=audioCtx();if(!a)return false;
   try{
-    if(a.resume)a.resume();
+    if(a.state!=='running'&&a.resume)a.resume();
     [[880,0],[1318,.17]].forEach(function(n){
       var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+n[1];
       o.type='sine';o.frequency.value=n[0];
       g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
       o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.32);
     });
-  }catch(e){}
+    return a.state==='running';
+  }catch(e){return false;}
+}
+function beepHint(){
+  if(AHINT)return;AHINT=true;
+  toast('🔔 소리 알림을 켜려면 화면을 한 번 터치해 주세요.');
+}
+function beep(){
+  if(!soundOn())return;
+  window.__beeps=(window.__beeps||0)+1;
+  try{if(navigator.vibrate)navigator.vibrate([180,90,180]);}catch(e){}     // 휴대폰은 진동도 함께
+  var el=audioEl();
+  if(el){
+    try{
+      el.muted=false;el.currentTime=0;
+      var pr=el.play();
+      if(pr&&pr.then){pr.then(function(){AUNLOCKED=true;},function(){if(!beepWeb())beepHint();});}
+      return;
+    }catch(e){}
+  }
+  if(!beepWeb())beepHint();
 }
 function processFeed(snap){
   if(!snap||!S.role)return;
@@ -1412,13 +1459,14 @@ function init(){
   $('eTitle').addEventListener('keydown',function(e){if(e.key==='Enter')saveEvent();});
 
   document.addEventListener('visibilitychange',function(){
-    if(!document.hidden&&S.token&&Date.now()-S.lastLoad>(NOTI.on?15000:60000))refresh();
+    if(!document.hidden&&S.token&&Date.now()-S.lastLoad>(NOTI.on?15000:20000))refresh();
   });
   // 알림을 켠 경우 1분마다 새 소식 확인(화면이 가려져 있어도), 아니면 5분마다(화면이 보일 때만)
   setInterval(function(){
     if(!S.token)return;
-    if(NOTI.on||(!document.hidden&&Date.now()-S.lastLoad>5*60*1000-5000))refresh();
-  },60*1000);
+    if(!document.hidden){if(Date.now()-S.lastLoad>25*1000)refresh();}      // 화면이 보이면 30초마다 확인 → 새 글이 오면 바로 소리
+    else if(NOTI.on&&Date.now()-S.lastLoad>55*1000)refresh();             // 가려져 있어도 알림을 켠 경우 1분마다
+  },30*1000);
   notiRefreshBtn();$('bellBtn').addEventListener('click',notiToggle);
 
   var t=load('tok'),r=load('role');
@@ -1448,7 +1496,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=15,MIN_SERVER=9;
+var CLIENT_VER=16,MIN_SERVER=9;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
