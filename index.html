@@ -532,7 +532,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbxuTqADf1loTFckXYvkYRm3WssXzu5acnbkF8cBWGXdawSJUmWXb0bmWf2hFNd3ZsC6/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -755,7 +755,9 @@ function enterApp(init){
   }
 }
 function logout(msg){
+  if(S.token&&!msg)disablePush();   // 직접 로그아웃하면 이 기기로는 알림을 보내지 않습니다 (시간이 지나 풀린 경우는 계속 받음)
   if(S.token)call('logout',S.token).then(function(){},function(){});
+  S.pushSynced=false;
   S.token=null;S.role=null;S.data=null;S.notes=[];store('tok',null);store('role',null);
   clear($('noteList'));clear($('memoList'));$('noteText').value='';$('memoText').value='';
   ['dayModal','memoModal','pinModal'].forEach(function(i){$(i).classList.remove('show');});
@@ -771,6 +773,8 @@ function showSkeleton(){
 function applySnap(snap,own){
   var dayChanged=S.data&&S.data.today!==snap.today;
   S.data=snap;S.lastLoad=Date.now();
+  if(NOTI.on&&!S.pushSynced){S.pushSynced=true;enablePush();}
+  resetPushBadge();
   processFeed(snap,own);
   cacheSnap();
   if(!S.ym||dayChanged)S.ym=snap.ym;
@@ -806,10 +810,50 @@ function prefetchAround(ym){
 var NOTI={on:false};
 function prefGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function prefSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
+var PUSH_KEY='BKAbDtbMpEDyguVr2m5rcF72iEwz-imX1Vv5gQAc3jXwnOo90DkrWzN_9qQFVeSgZVYd1Nu2XsiI380GEdr2F74';
 function notiSupported(){return 'Notification' in window;}
+/** 아이폰은 Safari 탭에서는 알림이 안 되고, [홈 화면에 추가]한 앱에서만 됩니다 */
+function notiNeedsInstall(){
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent||'');
+  var standalone=!!navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  return ios&&!standalone;
+}
+function devId(){
+  var d=prefGet('dev');
+  if(!d){d='';var c='abcdefghijklmnopqrstuvwxyz0123456789';for(var i=0;i<16;i++)d+=c.charAt(Math.floor(Math.random()*c.length));prefSet('dev',d);}
+  return d;
+}
+function b64uToU8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+function swReady(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window))return Promise.resolve(null);
+  return Promise.race([navigator.serviceWorker.ready,new Promise(function(r){setTimeout(function(){r(null);},4000);})]).catch(function(){return null;});
+}
+/** 이 기기를 서버에 등록해 앱이 꺼져 있어도 새 소식 알림(소리)을 받게 합니다 */
+function enablePush(){
+  return swReady().then(function(reg){
+    if(!reg||!reg.pushManager||!S.token)return false;
+    return reg.pushManager.getSubscription().then(function(sub){
+      return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(PUSH_KEY)});
+    }).then(function(sub){
+      var j=sub.toJSON();
+      return api('pushSub',{endpoint:j.endpoint,ua:(navigator.userAgent||'').substring(0,80)},devId()).then(function(){return true;});
+    });
+  }).catch(function(){return false;});
+}
+function disablePush(){
+  var unsub=S.token?api('pushUnsub',devId()).catch(function(){}):Promise.resolve();
+  return unsub.then(swReady).then(function(reg){
+    if(!reg||!reg.pushManager)return;
+    return reg.pushManager.getSubscription().then(function(sub){if(sub)return sub.unsubscribe();});
+  }).catch(function(){});
+}
+/** 앱을 열었을 때: 알림이 켜져 있으면 등록을 새로 확인하고, 알림 숫자(배지)를 지웁니다 */
+function resetPushBadge(){
+  try{if(window.caches)caches.open('pastoral-meta').then(function(c){return c.put(new URL('__badge',document.baseURI).href,new Response('0'));}).catch(function(){});}catch(e){}
+}
 function notiRefreshBtn(){
   var b=$('bellBtn');if(!b)return;
-  b.hidden=!notiSupported();
+  b.hidden=!(notiSupported()||notiNeedsInstall());
   NOTI.on=notiSupported()&&Notification.permission==='granted'&&prefGet('noti')==='1';
   b.querySelector('.bt').textContent=NOTI.on?' 알림 켜짐':' 알림 켜기';b.title=NOTI.on?'알림 켜짐 (누르면 끔)':'알림 켜기';
   b.classList.toggle('on',NOTI.on);
@@ -827,11 +871,12 @@ function osNotify(title,body,tag){
   }catch(e){}
 }
 function notiToggle(){
-  if(!notiSupported())return;
-  if(NOTI.on){prefSet('noti','0');notiRefreshBtn();toast('알림을 껐습니다.');return;}
+  if(!notiSupported()){if(notiNeedsInstall())toast('아이폰은 Safari 아래 공유 버튼(□↑) → [홈 화면에 추가]로 앱을 설치한 뒤, 홈 화면의 앱에서 [알림 켜기]를 눌러 주세요.');return;}
+  if(NOTI.on){prefSet('noti','0');notiRefreshBtn();disablePush();toast('알림을 껐습니다.');return;}
   if(Notification.permission==='denied'){toast('브라우저(또는 기기) 설정에서 이 앱의 알림을 허용해 주세요.');return;}
   var done=function(p){
-    if(p==='granted'){prefSet('noti','1');notiRefreshBtn();toast('알림을 켰습니다. 앱이 열려 있는 동안 새 메모·사역을 알려 드려요.');osNotify('알림이 켜졌습니다','새 공유 메모와 사역이 올라오면 알려 드릴게요.','test');}
+    if(p==='granted'){prefSet('noti','1');notiRefreshBtn();toast('알림을 켰습니다.');osNotify('알림이 켜졌습니다','새 공유 메모와 사역이 올라오면 알려 드릴게요.','test');
+      enablePush().then(function(ok){toast(ok?'알림을 켰습니다. 앱을 닫아 두어도 새 소식이 오면 알림 소리로 알려 드려요.':'알림을 켰습니다. 이 기기는 앱이 열려 있는 동안만 알려 드릴 수 있어요. (앱을 홈 화면에 설치하면 앱이 꺼져 있어도 알려 드립니다.)');});}
     else{notiRefreshBtn();toast('알림이 허용되지 않았습니다.');}
   };
   try{var r=Notification.requestPermission(done);if(r&&r.then)r.then(done);}catch(e){}
@@ -1227,7 +1272,7 @@ function saveEvent(){
   var local={id:id,date:ymd,time:ev.time||'',title:ev.title.trim(),owner:ev.owner,by:S.role};
   S.dayYmd=ymd;$('dayTitle').textContent=longDate(ymd);
   resetForm(ymd);toast(wasEdit?'수정했습니다.':'저장했습니다.');
-  mutate(function(){if(wasEdit)removeEvent(id);putEvent(local);},function(){return api('saveEvent',ev,S.ym);});
+  mutate(function(){if(wasEdit)removeEvent(id);putEvent(local);},function(){return api('saveEvent',ev,S.ym,devId());});
 }
 
 /* ---------- 부서별 사역 ---------- */
@@ -1276,7 +1321,7 @@ function addDept(){
   mutate(function(){
     S.data.dept.push({id:id,dept:v.dept,work:v.work,date:v.date,dateText:v.date,by:S.role,evId:eid,time:v.time});
     putEvent({id:eid,date:v.date,time:v.time,title:v.dept+' · '+v.work,owner:S.role,by:S.role,at:nowStr()});
-  },function(){return api('saveDept',v,S.ym);});
+  },function(){return api('saveDept',v,S.ym,devId());});
 }
 
 /* ---------- 공유 메모 ---------- */
@@ -1291,7 +1336,7 @@ function saveMemo(){
   $('memoText').value='';toast('메모를 저장했습니다.');
   mutate(function(){
     S.data.memos.unshift({id:tmpId(),by:S.role,text:t,at:nowStr(),checks:mkChecks(S.role,nowStr()),checked:false});recountMemos();
-  },function(){return api('saveMemo',t,null,S.ym);});
+  },function(){return api('saveMemo',t,null,S.ym,devId());});
 }
 function openMemos(){
   renderMemoList();$('memoModal').classList.add('show');
@@ -1345,7 +1390,7 @@ function memoCard(m){
       var t=ta.value.trim();if(!t){toast('메모 내용을 입력해 주세요.');return;}
       S.memoEditId=null;toast('수정했습니다.');
       mutate(function(){var x=S.data.memos.filter(function(y){return y.id===m.id;})[0];if(x){x.text=t;x.checks=mkChecks(S.role,nowStr());x.checked=false;}recountMemos();},
-        function(){return api('saveMemo',t,m.id,S.ym);});
+        function(){return api('saveMemo',t,m.id,S.ym,devId());});
     });
     cn.addEventListener('click',function(){S.memoEditId=null;renderMemoList();});
     bt.appendChild(sv);bt.appendChild(cn);c.appendChild(bt);
@@ -1463,6 +1508,7 @@ function init(){
   $('eTitle').addEventListener('keydown',function(e){if(e.key==='Enter')saveEvent();});
 
   document.addEventListener('visibilitychange',function(){
+    if(!document.hidden)resetPushBadge();
     if(!document.hidden&&S.token&&Date.now()-S.lastLoad>(NOTI.on?15000:20000))refresh();
   });
   // 알림을 켠 경우 1분마다 새 소식 확인(화면이 가려져 있어도), 아니면 5분마다(화면이 보일 때만)
@@ -1500,7 +1546,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=17,MIN_SERVER=9;
+var CLIENT_VER=18,MIN_SERVER=11;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
