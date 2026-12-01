@@ -283,6 +283,12 @@
   /* 새 소식 / 읽지 않음 */
   #newList{margin-bottom:14px}
   #app.booting{pointer-events:none}
+  .extBar{display:flex;gap:8px;flex-wrap:wrap;max-width:1200px;margin:12px auto 0;padding:0 16px}
+  .extChip{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:14px;text-decoration:none;transition:background .1s,color .1s}
+  .extChip::after{content:'↗';opacity:.55;font-weight:400}
+  .extChip:hover{background:var(--lime);color:var(--ink)}
+  .extChip .n{padding:1px 7px;border-radius:999px;background:var(--r1,#ff4a1c);color:#fff;font:800 11px var(--mono)}
+  .extChip .n[hidden]{display:none}
   .newBtn{position:relative}
   .newBtn .cnt{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;margin-left:5px;border-radius:999px;background:var(--r1,#ff4a1c);color:#fff;font:800 11px var(--mono);text-align:center}
   .newBtn .cnt[hidden]{display:none}
@@ -384,6 +390,7 @@
     </section>
   </div>
 
+  <nav class="extBar" id="extBar" aria-label="다른 앱 바로가기"></nav>
   <main>
     <section class="card" id="weekCard">
       <h2><span class="no">01</span>이번 주 사역 <span class="lab" id="weekLabel"></span><button class="secNew" id="newWeek" type="button" hidden></button></h2>
@@ -524,7 +531,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbwEvMnDrKisI_xjoDGZ79tzJsnsz0NcQNUVrFuIo8CoGfU9c-0KP1C1susWFo534W5f/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -630,8 +637,15 @@ function buildLogin(){
     b.addEventListener('click',function(){openPin(r);});
     box.appendChild(b);
   });
-  [['자료공유','https://wechurch19.github.io/file/','fileLink'],['사역신청서','https://wechurch19.github.io/sayeok/','sayeokLink'],['우리의 기도','https://wechurch19.github.io/gido/','gidoLink']].forEach(function(l){
+  EXT_LINKS.forEach(function(l){
     var lk=el('a','roleBtn linkBtn',l[0]);lk.href=l[1];lk.id=l[2];box.appendChild(lk);
+  });
+  var xb=$('extBar');
+  EXT_LINKS.forEach(function(l){
+    var a=el('a','extChip',l[0]);a.href=l[1];a.setAttribute('data-src',l[0]);
+    var n=el('span','n','');n.hidden=true;a.appendChild(n);
+    a.addEventListener('click',function(){markRead(feedUnread().filter(function(f){return f.k==='ext'&&f.src===l[0];}).map(fkey));});   // 눌러서 이동하면 읽음 처리
+    xb.appendChild(a);
   });
   var keys=$('keys');
   ['1','2','3','4','5','6','7','8','9','cancel','0','del'].forEach(function(k){
@@ -826,8 +840,9 @@ function atMs(at){var m=String(at||'').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(
 /* ---------- 새 소식: 알림 · 소리 · 읽지 않음 표시 ----------
    서버가 보내는 feed(최근 14일에 올라온 일정·부서 사역·공유 메모)를 보는 달·기간과 상관없이 모두 확인합니다.
    an_<직분>: 이미 알린 항목, rd_<직분>: 읽은 항목 (이 기기에 저장) */
-var FEEDK={ev:'사역',dept:'부서',memo:'메모'};
-function fkey(f){return (f.k==='memo'?'m':'e')+f.id;}
+var EXT_LINKS=[['자료공유','https://wechurch19.github.io/file/','fileLink'],['사역신청서','https://wechurch19.github.io/sayeok/','sayeokLink'],['우리의 기도','https://wechurch19.github.io/gido/','gidoLink']];
+var FEEDK={ev:'사역',dept:'부서',memo:'메모',ext:'새 글'};
+function fkey(f){return (f.k==='memo'?'m':f.k==='ext'?'x':'e')+f.id;}
 function setLoad(k){try{var a=JSON.parse(prefGet(k)||'null');if(!a)return null;var o={};a.forEach(function(x){o[x]=1;});return o;}catch(e){return null;}}
 function feedLoad(){
   if(S.feedRole===S.role&&S.an)return;
@@ -843,9 +858,10 @@ function feedSave(){
 }
 function feedUnread(){feedLoad();return (S.data&&S.data.feed||[]).filter(function(f){return f.by!==S.role&&!S.rd[fkey(f)];});}
 function isNew(k){feedLoad();return !!(S.data&&S.data.feed||[]).some(function(f){return fkey(f)===k&&f.by!==S.role&&!S.rd[k];});}
-function feedTitle(f){return f.k==='memo'?'새 공유 메모':'새 사역이 추가되었습니다';}
+function feedTitle(f){return f.k==='memo'?'새 공유 메모':f.k==='ext'?f.src+'에 새 글이 올라왔습니다':'새 사역이 추가되었습니다';}
 function feedBody(f){
   if(f.k==='memo')return f.by+'님이 메모를 남겼습니다.';
+  if(f.k==='ext')return f.text;
   return f.by+' · '+shortMD(f.date)+'('+DOW[dowOf(f.date)]+') '+(f.time?f.time+' ':'')+f.text;
 }
 /** 알림음(짧은 두 음). 처음 한 번 화면을 터치해야 기기에서 소리가 허용됩니다. */
@@ -897,7 +913,8 @@ function unreadSets(){
     week:u.filter(function(f){return f.k!=='memo'&&inWeek(f);}),
     month:u.filter(function(f){return f.k!=='memo'&&f.date&&f.date.substring(0,7)===S.ym;}),
     dept:u.filter(function(f){return f.k==='dept';}),
-    memo:u.filter(function(f){return f.k==='memo';})};
+    memo:u.filter(function(f){return f.k==='memo';}),
+    ext:u.filter(function(f){return f.k==='ext';})};
 }
 function feedRender(){
   if(!S.data)return;
@@ -908,6 +925,10 @@ function feedRender(){
   });
   try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n);else navigator.clearAppBadge();}}catch(e){}
   // 목록 안의 NEW 표시
+  document.querySelectorAll('#extBar .extChip').forEach(function(a){
+    var c=u.ext.filter(function(f){return f.src===a.getAttribute('data-src');}).length,n=a.querySelector('.n');
+    n.hidden=!c;n.textContent='NEW '+c;
+  });
   var nd={};u.all.forEach(function(f){if(f.k!=='memo'&&f.date)nd[f.date]=1;});
   document.querySelectorAll('#calGrid [data-d]').forEach(function(x){x.classList.toggle('hasnew',!!nd[x.getAttribute('data-d')]);});
   document.querySelectorAll('[data-nk]').forEach(function(x){x.classList.toggle('isnew',isNew(x.getAttribute('data-nk')));});
@@ -921,11 +942,12 @@ function renderNewList(){
   feed.forEach(function(f){
     var r=el('button','nrow'+(S.rd[fkey(f)]?' read':''));r.type='button';
     r.appendChild(el('span','nk',(S.rd[fkey(f)]?'':'NEW ')+FEEDK[f.k]));
-    r.appendChild(el('span','nt',f.k==='memo'?f.text:(f.time?f.time+' ':'')+f.text));
-    r.appendChild(el('span','nm',f.by+' · '+(f.k==='memo'?'':shortMD(f.date)+' 일정 · ')+shortAt(f.at)+' 등록'));
+    r.appendChild(el('span','nt',f.k==='ext'?f.src+' · '+f.text:f.k==='memo'?f.text:(f.time?f.time+' ':'')+f.text));
+    r.appendChild(el('span','nm',(f.k==='ext'?'눌러서 바로가기 · ':f.by+' · '+(f.k==='memo'?'':shortMD(f.date)+' 일정 · '))+shortAt(f.at)+' 등록'));
     r.addEventListener('click',function(){
       markRead([fkey(f)]);
-      if(f.k==='memo'){$('newModal').classList.remove('show');openMemos();}
+      if(f.k==='ext'){var el0=EXT_LINKS.filter(function(l){return l[0]===f.src;})[0];if(el0)location.href=el0[1];}
+      else if(f.k==='memo'){$('newModal').classList.remove('show');openMemos();}
       else{$('newModal').classList.remove('show');if(f.date){if(f.date.substring(0,7)!==S.ym)goMonth(f.date.substring(0,7));openDay(f.date);}}
     });
     box.appendChild(r);
@@ -1426,7 +1448,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=14,MIN_SERVER=8;
+var CLIENT_VER=15,MIN_SERVER=9;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
