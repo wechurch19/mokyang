@@ -107,7 +107,7 @@
   .btnGhost.on{background:var(--lime);border-color:var(--lime);color:var(--ink)}
   .who .pill,.who .btnGhost{white-space:nowrap}
   .logo{white-space:nowrap}
-  @media(max-width:520px){#bellBtn .bt{display:none}#bellBtn{padding:6px 11px}.logo{font-size:17px}header.top{gap:6px}.who{gap:6px}.who .btnGhost{padding:6px 12px}}
+  @media(max-width:520px){#bellBtn .bt{display:none}#bellBtn{padding:6px 11px}.logo{font-size:17px}header.top{gap:6px}.who{gap:6px}.who .btnGhost{padding:6px 12px}header.top{padding-top:calc(20px + env(safe-area-inset-top,0px))}}   /* 휴대폰: 상단 줄을 약 2mm 아래로 */
 
   .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
   .hero{margin-top:16px;background:var(--ink);color:#fff;border-radius:32px;padding:26px 28px 0;overflow:hidden;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
@@ -702,7 +702,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbyJKUhDB8s8LWOxI6_m2SKrE5zRbDtscI_jgREnMN-UZuPgkh87ancSi9YYUv-A2RXg/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -2181,7 +2181,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=26,MIN_SERVER=18;
+var CLIENT_VER=27,MIN_SERVER=18;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
