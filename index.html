@@ -305,7 +305,9 @@
   #sgCard .attBtn{background:var(--ink)}
   .atPick{display:grid;grid-template-columns:1.1fr 1fr 1.6fr;gap:8px}
   .atPick select{padding:11px 10px;border:1.5px solid transparent;border-radius:14px;background:var(--tint);font-family:inherit;font-size:15px;font-weight:700;min-width:0}
-  .atDate{margin:10px 2px 12px;font-weight:800;font-size:15px}
+  .atDate{margin:10px 2px 12px;font-weight:800;font-size:15px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+  .atTot{display:inline-flex;align-items:center;gap:4px;background:var(--lime);color:var(--ink);border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700}
+  .atTot b{font-weight:900;font-size:14px}
   .atGrp{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
   .atGrp .dp.on{background:var(--ink);color:var(--lime)}
   .atHead{display:flex;align-items:baseline;gap:8px;margin:16px 2px 8px;flex-wrap:wrap}
@@ -700,7 +702,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbw_g8u8uSpgLIgJBH8bLeYoB03SCJLOCuJ8T6K5uGCilaqZbiEm33o_EHMbGzBFRi2s/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -1291,6 +1293,13 @@ function atPeople(n){
   var out=[];if(g.leader)out.push(g.leader);g.members.forEach(function(x){if(out.indexOf(x)<0)out.push(x);});return out;
 }
 function atGName(n){if(n===0)return'소속 없음';var g=sgGroup(n);return g?g.name:'소그룹 '+n;}
+/** 우리는교회 전체: 총 재적(전교인 명단 + 소그룹 구성원, 중복 없이)과 그날 출석(모든 소그룹·소속 없음, 중복 없이) */
+function atChurch(d){
+  var sg=sgData(),all={},on={};
+  if(sg){sg.roster.forEach(function(x){all[x]=1;});sg.groups.forEach(function(g){if(g.leader)all[g.leader]=1;g.members.forEach(function(x){all[x]=1;});});}
+  Object.keys(AT.rec).forEach(function(k){if(k.indexOf(d+'|')===0)AT.rec[k].names.forEach(function(x){on[x]=1;all[x]=1;});});
+  return{total:Object.keys(all).length,on:Object.keys(on).length};
+}
 function atMonthRange(){var l=atSundays(AT.y,AT.m);var last=new Date(Date.UTC(AT.y,AT.m,0));return[AT.y+'-'+pad2(AT.m)+'-01',atDay(last)];}
 function openAtt(){
   if(!sgData()){toast('소그룹 정보를 아직 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.');return;}
@@ -1322,7 +1331,12 @@ function atLoad(){
 }
 function atRender(){
   var d=AT.d,dt=new Date(d+'T00:00:00Z');
-  $('atDate').textContent=Number(d.slice(0,4))+'년 '+Number(d.slice(5,7))+'월 '+(atSundays(AT.y,AT.m).indexOf(d)+1)+'주 · '+Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일 주일';
+  var dEl=$('atDate');clear(dEl);
+  dEl.appendChild(el('span','atDt',Number(d.slice(0,4))+'년 '+Number(d.slice(5,7))+'월 '+(atSundays(AT.y,AT.m).indexOf(d)+1)+'주 · '+Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일 주일'));
+  var ch=atChurch(d),tot=el('span','atTot','');
+  tot.appendChild(document.createTextNode('우리는교회 총 재적 '));tot.appendChild(el('b',null,ch.total+'명'));
+  tot.appendChild(document.createTextNode(' · 출석 '));tot.appendChild(el('b',null,AT.loaded?ch.on+'명':'…'));
+  dEl.appendChild(tot);
   var gb=$('atGrp');clear(gb);var gs=atGroups();
   gs.forEach(function(g){var b=el('button','dp'+(g.n===AT.n?' on':''),g.name);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',g.n===AT.n?'true':'false');b.addEventListener('click',function(){AT.n=g.n;atRender();});gb.appendChild(b);});
   var box=$('atList');clear(box);
@@ -1436,6 +1450,8 @@ function atReportBody(scope){
   x+=dxPara(dxRun(title,{sz:26}),{jc:'center',after:40});
   x+=dxPara(dxRun('작성일 '+now.getFullYear()+'.'+(now.getMonth()+1)+'.'+now.getDate()+' · '+(S.role||''),{sz:18,color:'777777'}),{jc:'center',after:240});
   if(scope==='week'){
+    var chu=atChurch(AT.d);
+    x+=dxPara(dxRun('우리는교회 전체  총 재적 '+chu.total+'명 · 출석 '+chu.on+'명'+(chu.total?' ('+Math.round(chu.on*100/chu.total)+'%)':''),{b:true,sz:24}),{jc:'center',after:200});
     var rows=[['소그룹','섬김이','재적','출석','결석','출석률']],tt=0,tp=0;
     gs.forEach(function(g){var c=atCell(AT.d,g.n);if(!c.all.length)return;if(c.rec){tt+=c.all.length;tp+=c.on.length;}rows.push([g.name,g.leader||'-',c.all.length+'명',c.rec?c.on.length+'명':'미기록',c.rec?c.off.length+'명':'-',c.rec?Math.round(c.on.length*100/c.all.length)+'%':'-']);});
     rows.push(['합계(기록된 소그룹)','',tt+'명',tp+'명',(tt-tp)+'명',tt?Math.round(tp*100/tt)+'%':'-']);
@@ -2165,7 +2181,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=24,MIN_SERVER=16;
+var CLIENT_VER=26,MIN_SERVER=18;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
