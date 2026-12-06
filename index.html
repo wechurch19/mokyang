@@ -295,6 +295,30 @@
   .sgChk{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--ink2)}
   .sgReset .btn{padding:8px 14px;font-size:13px}
   .sgReset .btn.armed{background:#ff4a1c;color:#fff}
+  /* 출석부 */
+  .attBtn{margin-left:auto;background:var(--ink);color:var(--lime)}
+  .attBtn + .sgSetBtn{margin-left:6px}
+  #sgCard .attBtn{background:var(--ink)}
+  .atPick{display:grid;grid-template-columns:1.1fr 1fr 1.6fr;gap:8px}
+  .atPick select{padding:11px 10px;border:1.5px solid transparent;border-radius:14px;background:var(--tint);font-family:inherit;font-size:15px;font-weight:700;min-width:0}
+  .atDate{margin:10px 2px 12px;font-weight:800;font-size:15px}
+  .atGrp{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .atGrp .dp.on{background:var(--ink);color:var(--lime)}
+  .atHead{display:flex;align-items:baseline;gap:8px;margin:16px 2px 8px;flex-wrap:wrap}
+  .atHead b{font-size:17px;font-weight:900}
+  .atCnt{font-weight:800;font-size:14px;color:var(--ink2)}
+  .atStat{margin-left:auto;font-size:12px;font-weight:700;color:#7a7a7a}
+  .atList{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+  .atP{border:2px solid transparent;border-radius:16px;background:var(--tint);padding:14px 8px;font-family:inherit;font-size:16px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:64px;justify-content:center}
+  .atP small{font-size:11px;font-weight:700;color:#8a8a8a}
+  .atP .mk{font-size:12px;font-weight:800;color:#9a9a9a}
+  .atP.on{background:var(--lime);border-color:var(--ink)}
+  .atP.on .mk{color:var(--ink)}
+  .atP.on small{color:var(--ink)}
+  .atBulk{display:flex;gap:8px;margin-top:12px}
+  .attModal .sgSecT{margin:22px 0 8px;font-weight:900;font-size:16px}
+  .attModal .btns{margin-top:10px}
+  @media(max-width:640px){.atGrp{grid-template-columns:repeat(3,1fr)}}
   /* 부서별 목록 */
   .deptList{margin-top:16px;display:flex;flex-direction:column;gap:7px}
   /* PC: 부서별 사역은 아래 한 줄 전체 폭으로 넓게(월별 사역 박스는 늘어나지 않음). 모바일은 그대로 */
@@ -480,7 +504,7 @@
     </section>
 
     <section class="card" id="sgCard">
-      <h2><span class="no">03</span>소그룹 관리 <span class="lab">(소그룹을 눌러 섬김이·멤버를 넣어요)</span><button class="sgSetBtn" id="sgSetBtn" type="button">⚙ 설정</button></h2>
+      <h2><span class="no">03</span>소그룹 관리 <span class="lab">(소그룹을 눌러 섬김이·멤버를 넣어요)</span><button class="sgSetBtn attBtn" id="attBtn" type="button">📋 출석</button><button class="sgSetBtn" id="sgSetBtn" type="button">⚙ 설정</button></h2>
       <div class="deptSel sgSel" id="sgSel" role="radiogroup" aria-label="소그룹 선택"></div>
       <p class="sgHint" id="sgHint">위에서 소그룹을 선택해 주세요.</p>
       <div class="sgPanel" id="sgPanel" hidden>
@@ -606,6 +630,28 @@
 </div>
 
 <!-- ================= 소그룹 설정 모달 ================= -->
+<div class="overlay" id="attModal">
+  <div class="modal wide attModal">
+    <h3>소그룹 출석부</h3>
+    <div class="atPick">
+      <select id="atY" aria-label="연도"></select>
+      <select id="atM" aria-label="월"></select>
+      <select id="atW" aria-label="몇 주"></select>
+    </div>
+    <div class="atDate" id="atDate"></div>
+    <div class="deptSel atGrp" id="atGrp" role="radiogroup" aria-label="소그룹 선택"></div>
+    <div class="atHead"><b id="atGName"></b><span class="atCnt" id="atCnt"></span><span class="atStat" id="atStat"></span></div>
+    <div class="atList" id="atList"></div>
+    <div class="btns atBulk"><button class="btn light" id="atAll" type="button">모두 출석</button><button class="btn light" id="atNone" type="button">모두 해제</button></div>
+
+    <div class="sgSecT">취합 · 워드 파일</div>
+    <p class="sgNote">소그룹별 출석·결석 명단과 출석률을 모아 워드(.docx) 파일로 내려받습니다.</p>
+    <div class="sgRow"><select id="atScope" class="sgSelect"><option value="week">선택한 주 취합</option><option value="month">선택한 달 전체 취합 (주별 표)</option></select></div>
+    <div class="btns"><button class="btn gold" id="atReport" type="button">📄 취합해서 워드 파일 받기</button></div>
+    <div class="btns"><button class="btn light" id="atClose" type="button">닫기</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="sgModal">
   <div class="modal wide sgModal">
     <h3>소그룹 설정</h3>
@@ -647,7 +693,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbyJIQwnaIbL0nxTJQ8rVRkXvxbk2l65HSz9nO5Tcw1Nks_uqukpC9SETzNDXAdQ8uiu/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -876,7 +922,7 @@ function logout(msg){
   S.pushSynced=false;
   S.token=null;S.role=null;S.data=null;S.notes=[];store('tok',null);store('role',null);
   clear($('noteList'));clear($('memoList'));$('noteText').value='';$('memoText').value='';
-  ['dayModal','memoModal','pinModal'].forEach(function(i){$(i).classList.remove('show');});
+  ['dayModal','memoModal','pinModal','attModal','sgModal'].forEach(function(i){$(i).classList.remove('show');});AT.rec={};AT.q={};AT.pk={};AT.pend=0;AT.loaded='';
   $('app').hidden=true;$('login').hidden=false;$('loginNote').textContent=msg||'';
 }
 function showSkeleton(){
@@ -1216,6 +1262,223 @@ function mutate(change,request){
   });
 }
 
+
+/* ---------- 출석부 ---------- */
+var AT={y:0,m:0,d:'',n:null,rec:{},q:{},pk:{},pend:0,loaded:''};
+function pad2(n){return(n<10?'0':'')+n;}
+function atDay(dt){return dt.getUTCFullYear()+'-'+pad2(dt.getUTCMonth()+1)+'-'+pad2(dt.getUTCDate());}
+function atSundays(y,m){var out=[],dt=new Date(Date.UTC(y,m-1,1));while(dt.getUTCMonth()===m-1){if(dt.getUTCDay()===0)out.push(atDay(dt));dt=new Date(dt.getTime()+86400000);}return out;}
+function atDefaultDay(){var t=new Date(),dt=new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()));return atDay(new Date(dt.getTime()-dt.getUTCDay()*86400000));}
+function atKey(d,n){return d+'|'+n;}
+function atGroups(){
+  var sg=sgData(),out=[];if(!sg)return out;
+  sg.groups.forEach(function(g){out.push({n:g.n,name:g.name,leader:g.leader});});
+  if(atPeople(0).length)out.push({n:0,name:'소속 없음',leader:''});
+  return out;
+}
+/** 지금 명단(섬김이 먼저). n=0이면 어느 소그룹에도 없는 전교인 */
+function atPeople(n){
+  var sg=sgData();if(!sg)return[];
+  if(n===0){return sg.roster.filter(function(x){return!sgWhere(x,-1);});}
+  var g=sgGroup(n);if(!g)return[];
+  var out=[];if(g.leader)out.push(g.leader);g.members.forEach(function(x){if(out.indexOf(x)<0)out.push(x);});return out;
+}
+function atGName(n){if(n===0)return'소속 없음';var g=sgGroup(n);return g?g.name:'소그룹 '+n;}
+function atMonthRange(){var l=atSundays(AT.y,AT.m);var last=new Date(Date.UTC(AT.y,AT.m,0));return[AT.y+'-'+pad2(AT.m)+'-01',atDay(last)];}
+function openAtt(){
+  if(!sgData()){toast('소그룹 정보를 아직 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.');return;}
+  var d=atDefaultDay();AT.d=d;AT.y=Number(d.slice(0,4));AT.m=Number(d.slice(5,7));
+  var gs=atGroups();AT.n=gs.length?gs[0].n:null;
+  if(S.sgSel&&gs.some(function(g){return g.n===S.sgSel;}))AT.n=S.sgSel;
+  $('attModal').classList.add('show');atFill();atLoad();
+}
+function atFill(){
+  var yS=$('atY'),mS=$('atM'),wS=$('atW'),cy=new Date().getFullYear();
+  clear(yS);clear(mS);clear(wS);
+  for(var y=cy-2;y<=cy+1;y++){var o=document.createElement('option');o.value=y;o.textContent=y+'년';yS.appendChild(o);}
+  for(var m=1;m<=12;m++){var o2=document.createElement('option');o2.value=m;o2.textContent=m+'월';mS.appendChild(o2);}
+  yS.value=AT.y;mS.value=AT.m;
+  var sun=atSundays(AT.y,AT.m);
+  sun.forEach(function(d,i){var o3=document.createElement('option');o3.value=d;o3.textContent=(i+1)+'주 ('+Number(d.slice(5,7))+'/'+Number(d.slice(8))+')';wS.appendChild(o3);});
+  if(sun.indexOf(AT.d)<0)AT.d=sun[0];
+  wS.value=AT.d;atRender();
+}
+function atLoad(){
+  var r=atMonthRange(),tag=r[0];AT.loaded='';
+  $('atStat').textContent='불러오는 중…';
+  return api('getAtt',r[0],r[1]).then(function(res){
+    if(tag!==atMonthRange()[0])return;
+    Object.keys(AT.rec).forEach(function(k){if(k.slice(0,7)===tag.slice(0,7)&&!AT.pk[k])delete AT.rec[k];});
+    res.rows.forEach(function(x){var k=atKey(x.d,x.n);if(!AT.pk[k])AT.rec[k]={names:x.names,roster:x.roster};});
+    AT.loaded=tag;atRender();
+  },function(e){if(e.message!=='AUTH')toast(e.message);$('atStat').textContent='불러오지 못했습니다';});
+}
+function atRender(){
+  var d=AT.d,dt=new Date(d+'T00:00:00Z');
+  $('atDate').textContent=Number(d.slice(0,4))+'년 '+Number(d.slice(5,7))+'월 '+(atSundays(AT.y,AT.m).indexOf(d)+1)+'주 · '+Number(d.slice(5,7))+'월 '+Number(d.slice(8))+'일 주일';
+  var gb=$('atGrp');clear(gb);var gs=atGroups();
+  gs.forEach(function(g){var b=el('button','dp'+(g.n===AT.n?' on':''),g.name);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',g.n===AT.n?'true':'false');b.addEventListener('click',function(){AT.n=g.n;atRender();});gb.appendChild(b);});
+  var box=$('atList');clear(box);
+  if(AT.n==null||!gs.some(function(g){return g.n===AT.n;})){$('atGName').textContent='';$('atCnt').textContent='';box.appendChild(el('div','none','소그룹이 없습니다. 소그룹 설정에서 먼저 만들어 주세요.'));return;}
+  var rec=AT.rec[atKey(d,AT.n)],on=rec?rec.names:[],ppl=atPeople(AT.n),all=ppl.slice();
+  on.forEach(function(x){if(all.indexOf(x)<0)all.push(x);});                 // 그날 출석했지만 지금은 명단에 없는 분도 표시
+  var leader=AT.n>0&&sgGroup(AT.n)?sgGroup(AT.n).leader:'';
+  $('atGName').textContent=atGName(AT.n)+' 소그룹';
+  var cnt=0;all.forEach(function(x){if(on.indexOf(x)>=0)cnt++;});
+  $('atCnt').textContent='출석 '+cnt+' / '+all.length+'명';
+  if(!all.length)box.appendChild(el('div','none','이 소그룹에는 아직 멤버가 없습니다. 소그룹 설정에서 넣어 주세요.'));
+  all.forEach(function(x){
+    var is=on.indexOf(x)>=0,b=document.createElement('button');b.type='button';b.className='atP'+(is?' on':'');b.setAttribute('aria-pressed',is?'true':'false');b.dataset.n=x;
+    b.appendChild(el('span',null,x));
+    if(x===leader)b.appendChild(el('small',null,'섬김이'));
+    b.appendChild(el('span','mk',is?'✓ 출석':'결석'));
+    b.addEventListener('click',function(){atToggle(x);});
+    box.appendChild(b);
+  });
+  atStat();
+}
+function atStat(){$('atStat').textContent=AT.pend>0?'저장 중…':(AT.loaded?'저장됨 ✓':'');}
+function atSet(names){
+  var d=AT.d,n=AT.n,k=atKey(d,n),all=atPeople(n).slice();
+  var old=AT.rec[k]?AT.rec[k].names:[];old.forEach(function(x){if(all.indexOf(x)<0)all.push(x);});
+  AT.rec[k]={names:names,roster:all};atRender();
+  AT.pend++;AT.pk[k]=(AT.pk[k]||0)+1;atStat();
+  var done=function(){AT.pend--;AT.pk[k]--;atStat();};
+  AT.q[k]=(AT.q[k]||Promise.resolve()).then(function(){          // 같은 칸은 순서대로 저장(나중 것이 항상 마지막)
+    var cur=AT.rec[k];return api('saveAtt',d,n,cur.names,cur.roster);
+  }).then(done,function(e){
+    done();if(e.message!=='AUTH')toast('출석을 저장하지 못했습니다: '+e.message);atLoad();
+  });
+}
+function atToggle(name){
+  var rec=AT.rec[atKey(AT.d,AT.n)],names=rec?rec.names.slice():[],i=names.indexOf(name);
+  if(i>=0)names.splice(i,1);else names.push(name);
+  atSet(names);
+}
+function atAll(on){
+  var names=on?atPeople(AT.n).slice():[];atSet(names);
+}
+
+/* ---------- 출석 취합 → 워드(.docx) ---------- */
+var crcT=null;
+function crc32(u8){
+  if(!crcT){crcT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?(0xEDB88320^(c>>>1)):(c>>>1);crcT[n]=c>>>0;}}
+  var c2=0xFFFFFFFF;for(var i=0;i<u8.length;i++)c2=crcT[(c2^u8[i])&255]^(c2>>>8);return(c2^0xFFFFFFFF)>>>0;
+}
+/** 압축 없이 담는 최소 zip (워드 파일은 zip 묶음입니다) */
+function zipStore(files){
+  var enc=new TextEncoder(),parts=[],cd=[],off=0;
+  function u16(v){return[v&255,(v>>>8)&255];}
+  function u32(v){return[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];}
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=enc.encode(f.text),crc=crc32(data);
+    var lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0));
+    parts.push(new Uint8Array(lh),name,data);
+    cd.push({name:name,crc:crc,size:data.length,off:off});
+    off+=lh.length+name.length+data.length;
+  });
+  var cdStart=off,cdLen=0;
+  cd.forEach(function(c){
+    var h=new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(c.crc),u32(c.size),u32(c.size),u16(c.name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(c.off)));
+    parts.push(h,c.name);cdLen+=h.length+c.name.length;
+  });
+  parts.push(new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(cd.length),u16(cd.length),u32(cdLen),u32(cdStart),u16(0))));
+  return new Blob(parts,{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function xe(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');}
+var DX_FONT='<w:rFonts w:ascii="맑은 고딕" w:hAnsi="맑은 고딕" w:eastAsia="맑은 고딕" w:cs="맑은 고딕"/>';
+function dxRun(text,o){o=o||{};return'<w:r><w:rPr>'+DX_FONT+(o.b?'<w:b/>':'')+(o.color?'<w:color w:val="'+o.color+'"/>':'')+'<w:sz w:val="'+(o.sz||21)+'"/></w:rPr><w:t xml:space="preserve">'+xe(text)+'</w:t></w:r>';}
+function dxPara(runs,o){o=o||{};return'<w:p><w:pPr><w:spacing w:before="'+(o.before||0)+'" w:after="'+(o.after==null?80:o.after)+'"/>'+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+'</w:pPr>'+runs+'</w:p>';}
+function dxTable(rows,widths,o){
+  o=o||{};var bd=['top','left','bottom','right','insideH','insideV'].map(function(x){return'<w:'+x+' w:val="single" w:sz="4" w:space="0" w:color="9A9A9A"/>';}).join('');
+  var x='<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce(function(a,b){return a+b;},0)+'" w:type="dxa"/><w:tblBorders>'+bd+'</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="50" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+widths.map(function(w){return'<w:gridCol w:w="'+w+'"/>';}).join('')+'</w:tblGrid>';
+  rows.forEach(function(r,ri){
+    var head=ri===0,foot=o.footer&&ri===rows.length-1;
+    x+='<w:tr>'+(head?'<w:trPr><w:tblHeader/></w:trPr>':'')+r.map(function(c,ci){
+      var left=(o.left||[]).indexOf(ci)>=0&&!head;
+      return'<w:tc><w:tcPr><w:tcW w:w="'+widths[ci]+'" w:type="dxa"/>'+(head?'<w:shd w:val="clear" w:color="auto" w:fill="DCEBF7"/>':foot?'<w:shd w:val="clear" w:color="auto" w:fill="F1F1F1"/>':'')+'<w:vAlign w:val="center"/></w:tcPr>'+dxPara(dxRun(c,{b:head||foot,sz:20}),{after:0,jc:left?'left':'center'})+'</w:tc>';
+    }).join('')+'</w:tr>';
+  });
+  return x+'</w:tbl>'+dxPara('',{after:60});
+}
+function docxBlob(bodyXml){
+  var NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  var head='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    {name:'[Content_Types].xml',text:head+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'},
+    {name:'_rels/.rels',text:head+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+    {name:'word/document.xml',text:head+'<w:document '+NS+'><w:body>'+bodyXml+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>'}
+  ]);
+}
+function saveBlob(blob,filename){
+  if(window.navigator&&navigator.msSaveBlob){navigator.msSaveBlob(blob,filename);return;}
+  var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;a.style.display='none';document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u);},4000);
+}
+/** 그날 그 소그룹의 명단·출석자 (기록 없으면 지금 명단, 출석 0명) */
+function atCell(d,n){
+  var rec=AT.rec[atKey(d,n)],ppl=atPeople(n),all=(rec&&rec.roster.length?rec.roster:ppl).slice(),on=rec?rec.names:[];
+  on.forEach(function(x){if(all.indexOf(x)<0)all.push(x);});
+  return{rec:!!rec,all:all,on:all.filter(function(x){return on.indexOf(x)>=0;}),off:all.filter(function(x){return on.indexOf(x)<0;})};
+}
+function atMD(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8));}
+function atReportBody(scope){
+  var gs=atGroups(),sun=atSundays(AT.y,AT.m),x='',now=new Date();
+  var wk=sun.indexOf(AT.d)+1,title=AT.y+'년 '+AT.m+'월 '+(scope==='week'?wk+'주 ('+atMD(AT.d)+' 주일)':'전체');
+  x+=dxPara(dxRun('우리는교회 소그룹 출석 취합',{b:true,sz:36}),{jc:'center',after:40});
+  x+=dxPara(dxRun(title,{sz:26}),{jc:'center',after:40});
+  x+=dxPara(dxRun('작성일 '+now.getFullYear()+'.'+(now.getMonth()+1)+'.'+now.getDate()+' · '+(S.role||''),{sz:18,color:'777777'}),{jc:'center',after:240});
+  if(scope==='week'){
+    var rows=[['소그룹','섬김이','재적','출석','결석','출석률']],tt=0,tp=0;
+    gs.forEach(function(g){var c=atCell(AT.d,g.n);if(!c.all.length)return;if(c.rec){tt+=c.all.length;tp+=c.on.length;}rows.push([g.name,g.leader||'-',c.all.length+'명',c.rec?c.on.length+'명':'미기록',c.rec?c.off.length+'명':'-',c.rec?Math.round(c.on.length*100/c.all.length)+'%':'-']);});
+    rows.push(['합계(기록된 소그룹)','',tt+'명',tp+'명',(tt-tp)+'명',tt?Math.round(tp*100/tt)+'%':'-']);
+    x+=dxPara(dxRun('1. 소그룹별 요약',{b:true,sz:24}),{before:60,after:100});
+    x+=dxTable(rows,[1900,1700,1300,1300,1300,2138],{footer:true});
+    x+=dxPara(dxRun('2. 소그룹별 출석 명단',{b:true,sz:24}),{before:200,after:100});
+    gs.forEach(function(g){
+      var c=atCell(AT.d,g.n);if(!c.all.length)return;
+      x+=dxPara(dxRun(g.name+(g.n?' 소그룹':''),{b:true,sz:22})+dxRun(c.rec?'   출석 '+c.on.length+' / 재적 '+c.all.length+'명':'   (출석 기록 없음)',{sz:20,color:'555555'}),{before:140,after:40});
+      x+=dxPara(dxRun('출석: ',{b:true,sz:20})+dxRun(c.rec?(c.on.join(', ')||'없음'):'-',{sz:20}),{after:20});
+      x+=dxPara(dxRun('결석: ',{b:true,sz:20})+dxRun(c.rec?(c.off.join(', ')||'없음'):'-',{sz:20}),{after:60});
+    });
+  }else{
+    var nS=sun.length,sw=Math.floor((9638-1900-1100-1300)/nS);
+    var sRows=[['소그룹','재적'].concat(sun.map(atMD)).concat(['평균'])],ws=[1900,1100].concat(sun.map(function(){return sw;})).concat([9638-1900-1100-sw*nS]);
+    var tot=sun.map(function(){return{p:0,has:false};});
+    gs.forEach(function(g){
+      var cells=sun.map(function(d){return atCell(d,g.n);});if(!atPeople(g.n).length&&!cells.some(function(c){return c.rec;}))return;
+      var sum=0,k=0;var r=[g.name,String(atPeople(g.n).length)+'명'];
+      cells.forEach(function(c,i){if(c.rec){r.push(c.on.length+'명');sum+=c.on.length;k++;tot[i].p+=c.on.length;tot[i].has=true;}else r.push('-');});
+      r.push(k?(Math.round(sum*10/k)/10)+'명':'-');sRows.push(r);
+    });
+    var tr=['합계',''],tsum=0,tk=0;tot.forEach(function(t){if(t.has){tr.push(t.p+'명');tsum+=t.p;tk++;}else tr.push('-');});tr.push(tk?(Math.round(tsum*10/tk)/10)+'명':'-');sRows.push(tr);
+    x+=dxPara(dxRun('1. 주별 출석 요약 (출석 인원)',{b:true,sz:24}),{before:60,after:100});
+    x+=dxTable(sRows,ws,{footer:true});
+    x+=dxPara(dxRun('2. 소그룹별 출석표  (○ 출석 · × 결석 · - 기록 없음)',{b:true,sz:24}),{before:200,after:100});
+    gs.forEach(function(g){
+      var cells=sun.map(function(d){return atCell(d,g.n);}),names=atPeople(g.n).slice();
+      cells.forEach(function(c){c.all.forEach(function(nm){if(names.indexOf(nm)<0)names.push(nm);});});
+      if(!names.length)return;
+      x+=dxPara(dxRun(g.name+(g.n?' 소그룹':''),{b:true,sz:22}),{before:140,after:60});
+      var dw=Math.floor((9638-2200-1200)/nS),w2=[2200].concat(sun.map(function(){return dw;})).concat([9638-2200-dw*nS]);
+      var rr=[['이름'].concat(sun.map(atMD)).concat(['출석 횟수'])];
+      names.forEach(function(nm){var cnt=0,r=[nm];cells.forEach(function(c){if(!c.rec)r.push('-');else if(c.on.indexOf(nm)>=0){r.push('○');cnt++;}else r.push('×');});r.push(cnt+'회');rr.push(r);});
+      x+=dxTable(rr,w2,{left:[0]});
+    });
+  }
+  return x;
+}
+function atReport(){
+  var scope=$('atScope').value;
+  if(AT.pend>0){toast('저장이 끝난 뒤에 다시 눌러 주세요.');return;}
+  if(!AT.loaded){toast('출석 기록을 아직 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.');return;}
+  if(!atGroups().length){toast('소그룹이 없습니다.');return;}
+  try{
+    var blob=docxBlob(atReportBody(scope));
+    var nm='출석취합_'+AT.y+'-'+pad2(AT.m)+(scope==='week'?'_'+(atSundays(AT.y,AT.m).indexOf(AT.d)+1)+'주':'_전체')+'.docx';
+    saveBlob(blob,nm);toast('워드 파일을 만들었습니다: '+nm);
+  }catch(e){toast('워드 파일을 만들지 못했습니다.');}
+}
 
 /* ---------- 소그룹 관리 ---------- */
 function sgData(){return S.data&&S.data.sg?S.data.sg:null;}
@@ -1783,6 +2046,14 @@ function init(){
   $('sgLeaderIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sgSetLeader(false);}});
   $('sgSetBtn').addEventListener('click',function(){openSgSet();});
   $('sgNewBtn').addEventListener('click',addGroup);
+  $('attBtn').addEventListener('click',openAtt);
+  $('atClose').addEventListener('click',function(){$('attModal').classList.remove('show');});
+  $('atY').addEventListener('change',function(){AT.y=Number($('atY').value);atFill();atLoad();});
+  $('atM').addEventListener('change',function(){AT.m=Number($('atM').value);AT.d='';atFill();atLoad();});
+  $('atW').addEventListener('change',function(){AT.d=$('atW').value;atRender();});
+  $('atAll').addEventListener('click',function(){atAll(true);});
+  $('atNone').addEventListener('click',function(){atAll(false);});
+  $('atReport').addEventListener('click',atReport);
   $('sgNewName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addGroup();}});
   arm($('sgReset'),'🔄 명단 초기화','한 번 더 누르면 모두 비웁니다',resetGroups);
   $('sgClose').addEventListener('click',function(){$('sgModal').classList.remove('show');});
@@ -1864,7 +2135,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=22,MIN_SERVER=14;
+var CLIENT_VER=23,MIN_SERVER=15;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
