@@ -322,7 +322,8 @@
   .atP.on .mk{color:var(--ink)}
   .atP.on small{color:var(--ink)}
   .atBulk{display:flex;gap:8px;margin-top:12px}
-  .atVisBox{margin-top:18px;padding:14px;border-radius:18px;background:var(--tint)}
+  .atVisBox{margin:0 0 14px;padding:14px;border-radius:18px;background:var(--tint)}
+  .atVisNone{color:#8a8a8a;font-size:13px;font-weight:600}
   .atVisT{font-weight:800;font-size:15px}
   .atVisT small{font-weight:600;font-size:12px;color:#8a8a8a;margin-left:6px}
   .atVisList{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
@@ -655,15 +656,15 @@
       <select id="atW" aria-label="몇 주"></select>
     </div>
     <div class="atDate" id="atDate"></div>
+    <div class="atVisBox">
+      <div class="atVisT"><span id="atVisT">방문자</span> <small>그날 교회 전체 · 재적에는 넣지 않고 출석에만 더해져요</small></div>
+      <div class="atVisList" id="atVisList"></div>
+      <div class="sgAddG"><input id="atVisIn" maxlength="20" placeholder="방문자 이름" autocomplete="off"><button class="btn light" id="atVisAdd" type="button">＋ 방문자 추가</button></div>
+    </div>
     <div class="deptSel atGrp" id="atGrp" role="radiogroup" aria-label="소그룹 선택"></div>
     <div class="atHead"><b id="atGName"></b><span class="atCnt" id="atCnt"></span><span class="atStat" id="atStat"></span></div>
     <div class="atList" id="atList"></div>
     <div class="btns atBulk"><button class="btn light" id="atAll" type="button">모두 출석</button><button class="btn light" id="atNone" type="button">모두 해제</button></div>
-    <div class="atVisBox">
-      <div class="atVisT">방문자 <small>재적에는 넣지 않고, 출석에만 더해져요</small></div>
-      <div class="atVisList" id="atVisList"></div>
-      <div class="sgAddG"><input id="atVisIn" maxlength="20" placeholder="방문자 이름" autocomplete="off"><button class="btn light" id="atVisAdd" type="button">＋ 방문자 추가</button></div>
-    </div>
 
     <div class="sgSecT">취합 · 워드 파일</div>
     <p class="sgNote">소그룹별 출석·결석 명단과 출석률을 모아 워드(.docx) 파일로 내려받습니다.</p>
@@ -714,7 +715,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbwEC6MNYno9sHnSK6ug2EK23pqG0Q7PYtmgnQZ54tlHzBMLTF1NVjoNoMPvBMHs2t5m/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -1355,18 +1356,20 @@ function atRender(){
   tot.appendChild(document.createTextNode(' · 출석 '));tot.appendChild(el('b',null,AT.loaded?ch.on+'명':'…'));
   if(AT.loaded&&ch.vis)tot.appendChild(document.createTextNode(' (방문자 '+ch.vis+'명 포함)'));
   dEl.appendChild(tot);
+  var vl=$('atVisList');clear(vl);var vs=atVisitors(d);                    // 방문자는 소그룹과 상관없이 그날 교회 전체로 보여 줌
+  if(!vs.length)vl.appendChild(el('span','atVisNone','아직 방문자가 없습니다.'));
+  vs.forEach(function(v){var c=el('span','atV',v);var x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label',v+' 방문자 빼기');x.addEventListener('click',function(){atVisDel(v);});c.appendChild(x);vl.appendChild(c);});
+  $('atVisT').textContent='방문자 '+vs.length+'명';
   var gb=$('atGrp');clear(gb);var gs=atGroups();
   gs.forEach(function(g){var b=el('button','dp'+(g.n===AT.n?' on':''),g.name);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',g.n===AT.n?'true':'false');b.addEventListener('click',function(){AT.n=g.n;atRender();});gb.appendChild(b);});
   var box=$('atList');clear(box);
   if(AT.n==null||!gs.some(function(g){return g.n===AT.n;})){$('atGName').textContent='';$('atCnt').textContent='';box.appendChild(el('div','none','소그룹이 없습니다. 소그룹 설정에서 먼저 만들어 주세요.'));return;}
-  var rec=AT.rec[atKey(d,AT.n)],on=rec?rec.names:[],vis=rec&&rec.visitors?rec.visitors:[],ppl=atPeople(AT.n),all=ppl.slice();
+  var rec=AT.rec[atKey(d,AT.n)],on=rec?rec.names:[],ppl=atPeople(AT.n),all=ppl.slice();
   on.forEach(function(x){if(all.indexOf(x)<0)all.push(x);});                 // 그날 출석했지만 지금은 명단에 없는 분도 표시
   var leader=AT.n>0&&sgGroup(AT.n)?sgGroup(AT.n).leader:'';
   $('atGName').textContent=atGName(AT.n)+' 소그룹';
   var cnt=0;all.forEach(function(x){if(on.indexOf(x)>=0)cnt++;});
-  $('atCnt').textContent='출석 '+cnt+' / '+all.length+'명'+(vis.length?' · 방문자 '+vis.length+'명':'');
-  var vl=$('atVisList');clear(vl);
-  vis.forEach(function(v){var c=el('span','atV',v);var x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label',v+' 방문자 빼기');x.addEventListener('click',function(){atVisDel(v);});c.appendChild(x);vl.appendChild(c);});
+  $('atCnt').textContent='출석 '+cnt+' / '+all.length+'명';
   if(!all.length)box.appendChild(el('div','none','이 소그룹에는 아직 멤버가 없습니다. 소그룹 설정에서 넣어 주세요.'));
   all.forEach(function(x){
     var is=on.indexOf(x)>=0,b=document.createElement('button');b.type='button';b.className='atP'+(is?' on':'');b.setAttribute('aria-pressed',is?'true':'false');b.dataset.n=x;
@@ -1379,11 +1382,9 @@ function atRender(){
   atStat();
 }
 function atStat(){$('atStat').textContent=AT.pend>0?'저장 중…':(AT.loaded?'저장됨 ✓':'');}
-function atSet(names,vis){
-  var d=AT.d,n=AT.n,k=atKey(d,n),all=atPeople(n).slice();
-  if(!vis)vis=AT.rec[k]&&AT.rec[k].visitors?AT.rec[k].visitors.slice():[];
-  var old=AT.rec[k]?AT.rec[k].names:[];old.forEach(function(x){if(all.indexOf(x)<0)all.push(x);});
-  AT.rec[k]={names:names,roster:all,visitors:vis};atRender();
+/** 한 칸(날짜+소그룹번호; -1은 교회 전체 방문자) 기록을 바꾸고 서버에 저장 */
+function atPut(d,n,rec){
+  var k=atKey(d,n);AT.rec[k]=rec;atRender();
   AT.pend++;AT.pk[k]=(AT.pk[k]||0)+1;atStat();
   var done=function(){AT.pend--;AT.pk[k]--;atStat();};
   AT.q[k]=(AT.q[k]||Promise.resolve()).then(function(){          // 같은 칸은 순서대로 저장(나중 것이 항상 마지막)
@@ -1391,6 +1392,16 @@ function atSet(names,vis){
   }).then(done,function(e){
     done();if(e.message!=='AUTH')toast('출석을 저장하지 못했습니다: '+e.message);atLoad();
   });
+}
+function atSet(names){
+  var n=AT.n,k=atKey(AT.d,n),all=atPeople(n).slice(),cur=AT.rec[k];
+  (cur?cur.names:[]).forEach(function(x){if(all.indexOf(x)<0)all.push(x);});
+  atPut(AT.d,n,{names:names,roster:all,visitors:cur&&cur.visitors?cur.visitors.slice():[]});
+}
+/** 그날 방문자 전체 이름(소그룹과 상관없이, 중복 없이) */
+function atVisitors(d){
+  var out=[];Object.keys(AT.rec).forEach(function(k){if(k.indexOf(d+'|')===0)(AT.rec[k].visitors||[]).forEach(function(v){if(out.indexOf(v)<0)out.push(v);});});
+  return out;
 }
 function atToggle(name){
   var rec=AT.rec[atKey(AT.d,AT.n)],names=rec?rec.names.slice():[],i=names.indexOf(name);
@@ -1402,15 +1413,17 @@ function atVisAdd(){
   if(!name){toast('방문자 이름을 입력해 주세요.');return;}
   var sg=sgData(),member=false;
   if(sg){sg.roster.forEach(function(x){if(x===name)member=true;});sg.groups.forEach(function(g){if(g.leader===name||g.members.indexOf(name)>=0)member=true;});}
-  if(member){toast(name+'님은 이미 교인 명단에 있어요. 이름을 눌러 출석 처리해 주세요.');return;}
-  var rec=AT.rec[atKey(AT.d,AT.n)],vis=rec&&rec.visitors?rec.visitors.slice():[];
-  if(vis.indexOf(name)>=0){toast('이미 방문자로 넣었어요.');return;}
-  if(vis.length>=100){toast('방문자는 한 번에 100명까지 넣을 수 있습니다.');return;}
-  vis.push(name);$('atVisIn').value='';atSet(rec?rec.names.slice():[],vis);
+  if(member){toast(name+'님은 이미 교인 명단에 있어요. 소그룹에서 이름을 눌러 출석 처리해 주세요.');return;}
+  var all=atVisitors(AT.d);
+  if(all.indexOf(name)>=0){toast('이미 방문자로 넣었어요.');return;}
+  if(all.length>=100){toast('방문자는 하루 100명까지 넣을 수 있습니다.');return;}
+  var rec=AT.rec[atKey(AT.d,-1)],vis=rec&&rec.visitors?rec.visitors.slice():[];
+  vis.push(name);$('atVisIn').value='';atPut(AT.d,-1,{names:[],roster:[],visitors:vis});
 }
 function atVisDel(name){
-  var rec=AT.rec[atKey(AT.d,AT.n)];if(!rec)return;
-  atSet(rec.names.slice(),(rec.visitors||[]).filter(function(v){return v!==name;}));
+  Object.keys(AT.rec).filter(function(k){return k.indexOf(AT.d+'|')===0&&(AT.rec[k].visitors||[]).indexOf(name)>=0;}).forEach(function(k){
+    var r=AT.rec[k];atPut(AT.d,Number(k.split('|')[1]),{names:r.names,roster:r.roster,visitors:r.visitors.filter(function(v){return v!==name;})});
+  });
 }
 function atAll(on){
   var names=on?atPeople(AT.n).slice():[];atSet(names);
@@ -1476,7 +1489,7 @@ function saveBlob(blob,filename){
 function atCell(d,n){
   var rec=AT.rec[atKey(d,n)],ppl=atPeople(n),all=(rec&&rec.roster.length?rec.roster:ppl).slice(),on=rec?rec.names:[];
   on.forEach(function(x){if(all.indexOf(x)<0)all.push(x);});
-  return{rec:!!rec,all:all,on:all.filter(function(x){return on.indexOf(x)>=0;}),off:all.filter(function(x){return on.indexOf(x)<0;}),vis:rec&&rec.visitors?rec.visitors:[]};
+  return{rec:!!rec,all:all,on:all.filter(function(x){return on.indexOf(x)>=0;}),off:all.filter(function(x){return on.indexOf(x)<0;}),vis:[]};
 }
 function atMD(d){return Number(d.slice(5,7))+'/'+Number(d.slice(8));}
 function atReportBody(scope){
@@ -1486,22 +1499,23 @@ function atReportBody(scope){
   x+=dxPara(dxRun(title,{sz:26}),{jc:'center',after:40});
   x+=dxPara(dxRun('작성일 '+now.getFullYear()+'.'+(now.getMonth()+1)+'.'+now.getDate()+' · '+(S.role||''),{sz:18,color:'777777'}),{jc:'center',after:240});
   if(scope==='week'){
-    var chu=atChurch(AT.d);
+    var chu=atChurch(AT.d),vs=atVisitors(AT.d);
     x+=dxPara(dxRun('우리는교회 전체  총 재적 '+chu.total+'명 · 출석 '+chu.on+'명'+(chu.vis?' (방문자 '+chu.vis+'명 포함)':''),{b:true,sz:24}),{jc:'center',after:40});
-    x+=dxPara(dxRun('※ 재적에는 방문자를 넣지 않았고, 출석에는 방문자를 포함했습니다. 출석률은 방문자를 뺀 재적 기준입니다.',{sz:17,color:'777777'}),{jc:'center',after:200});
-    var rows=[['소그룹','섬김이','재적','출석(방문자 포함)','방문자','결석','출석률']],tt=0,tp=0,tv=0;
-    gs.forEach(function(g){var c=atCell(AT.d,g.n);if(!c.all.length&&!c.vis.length)return;if(c.rec){tt+=c.all.length;tp+=c.on.length;tv+=c.vis.length;}rows.push([g.name,g.leader||'-',c.all.length+'명',c.rec?(c.on.length+c.vis.length)+'명':'미기록',c.rec?c.vis.length+'명':'-',c.rec?c.off.length+'명':'-',c.rec&&c.all.length?Math.round(c.on.length*100/c.all.length)+'%':'-']);});
-    rows.push(['합계(기록된 소그룹)','',tt+'명',(tp+tv)+'명',tv+'명',(tt-tp)+'명',tt?Math.round(tp*100/tt)+'%':'-']);
+    x+=dxPara(dxRun('※ 재적에는 방문자를 넣지 않았고, 출석에는 방문자를 포함했습니다. 소그룹별 표는 교인 기준이며, 출석률도 방문자를 뺀 재적 기준입니다.',{sz:17,color:'777777'}),{jc:'center',after:200});
+    var rows=[['소그룹','섬김이','재적','출석','결석','출석률']],tt=0,tp=0;
+    gs.forEach(function(g){var c=atCell(AT.d,g.n);if(!c.all.length)return;if(c.rec){tt+=c.all.length;tp+=c.on.length;}rows.push([g.name,g.leader||'-',c.all.length+'명',c.rec?c.on.length+'명':'미기록',c.rec?c.off.length+'명':'-',c.rec?Math.round(c.on.length*100/c.all.length)+'%':'-']);});
+    rows.push(['합계(기록된 소그룹)','',tt+'명',tp+'명',(tt-tp)+'명',tt?Math.round(tp*100/tt)+'%':'-']);
     x+=dxPara(dxRun('1. 소그룹별 요약',{b:true,sz:24}),{before:60,after:100});
-    x+=dxTable(rows,[1700,1300,1000,1700,1100,1000,1838],{footer:true});
+    x+=dxTable(rows,[1900,1700,1300,1300,1300,2138],{footer:true});
     x+=dxPara(dxRun('2. 소그룹별 출석 명단',{b:true,sz:24}),{before:200,after:100});
     gs.forEach(function(g){
-      var c=atCell(AT.d,g.n);if(!c.all.length&&!c.vis.length)return;
-      x+=dxPara(dxRun(g.name+(g.n?' 소그룹':''),{b:true,sz:22})+dxRun(c.rec?'   출석 '+c.on.length+' / 재적 '+c.all.length+'명'+(c.vis.length?' · 방문자 '+c.vis.length+'명':''):'   (출석 기록 없음)',{sz:20,color:'555555'}),{before:140,after:40});
+      var c=atCell(AT.d,g.n);if(!c.all.length)return;
+      x+=dxPara(dxRun(g.name+(g.n?' 소그룹':''),{b:true,sz:22})+dxRun(c.rec?'   출석 '+c.on.length+' / 재적 '+c.all.length+'명':'   (출석 기록 없음)',{sz:20,color:'555555'}),{before:140,after:40});
       x+=dxPara(dxRun('출석: ',{b:true,sz:20})+dxRun(c.rec?(c.on.join(', ')||'없음'):'-',{sz:20}),{after:20});
-      if(c.vis.length)x+=dxPara(dxRun('방문자: ',{b:true,sz:20})+dxRun(c.vis.join(', '),{sz:20}),{after:20});
       x+=dxPara(dxRun('결석: ',{b:true,sz:20})+dxRun(c.rec?(c.off.join(', ')||'없음'):'-',{sz:20}),{after:60});
     });
+    x+=dxPara(dxRun('3. 방문자',{b:true,sz:24}),{before:200,after:100});
+    x+=dxPara(dxRun(vs.length?vs.length+'명  ':'',{b:true,sz:20})+dxRun(vs.length?vs.join(', '):'방문자 없음',{sz:20}),{after:60});
   }else{
     var nS=sun.length,sw=Math.floor((9638-1900-1100-1300)/nS);
     var sRows=[['소그룹','재적'].concat(sun.map(atMD)).concat(['평균'])],ws=[1900,1100].concat(sun.map(function(){return sw;})).concat([9638-1900-1100-sw*nS]);
@@ -1509,11 +1523,14 @@ function atReportBody(scope){
     gs.forEach(function(g){
       var cells=sun.map(function(d){return atCell(d,g.n);});if(!atPeople(g.n).length&&!cells.some(function(c){return c.rec;}))return;
       var sum=0,k=0;var r=[g.name,String(atPeople(g.n).length)+'명'];
-      cells.forEach(function(c,i){if(c.rec){var q=c.on.length+c.vis.length;r.push(q+'명');sum+=q;k++;tot[i].p+=q;tot[i].has=true;}else r.push('-');});
+      cells.forEach(function(c,i){if(c.rec){r.push(c.on.length+'명');sum+=c.on.length;k++;tot[i].p+=c.on.length;tot[i].has=true;}else r.push('-');});
       r.push(k?(Math.round(sum*10/k)/10)+'명':'-');sRows.push(r);
     });
-    var tr=['합계',''],tsum=0,tk=0;tot.forEach(function(t){if(t.has){tr.push(t.p+'명');tsum+=t.p;tk++;}else tr.push('-');});tr.push(tk?(Math.round(tsum*10/tk)/10)+'명':'-');sRows.push(tr);
-    x+=dxPara(dxRun('1. 주별 출석 요약 (출석 인원 · 방문자 포함)',{b:true,sz:24}),{before:60,after:100});
+    var vcnt=sun.map(function(d){return atVisitors(d).length;}),vsum=0,vk=0,vr=['방문자',''];
+    sun.forEach(function(d,i){var has=tot[i].has||vcnt[i]>0;if(vcnt[i]>0||tot[i].has){vr.push(vcnt[i]+'명');vsum+=vcnt[i];vk++;tot[i].p+=vcnt[i];tot[i].has=true;}else vr.push('-');});
+    vr.push(vk?(Math.round(vsum*10/vk)/10)+'명':'-');sRows.push(vr);
+    var tr=['합계(방문자 포함)',''],tsum=0,tk=0;tot.forEach(function(t){if(t.has){tr.push(t.p+'명');tsum+=t.p;tk++;}else tr.push('-');});tr.push(tk?(Math.round(tsum*10/tk)/10)+'명':'-');sRows.push(tr);
+    x+=dxPara(dxRun('1. 주별 출석 요약 (출석 인원 · 합계에는 방문자 포함)',{b:true,sz:24}),{before:60,after:100});
     x+=dxTable(sRows,ws,{footer:true});
     x+=dxPara(dxRun('2. 소그룹별 출석표  (○ 출석 · × 결석 · - 기록 없음)',{b:true,sz:24}),{before:200,after:100});
     gs.forEach(function(g){
@@ -1524,9 +1541,12 @@ function atReportBody(scope){
       var dw=Math.floor((9638-2200-1200)/nS),w2=[2200].concat(sun.map(function(){return dw;})).concat([9638-2200-dw*nS]);
       var rr=[['이름'].concat(sun.map(atMD)).concat(['출석 횟수'])];
       names.forEach(function(nm){var cnt=0,r=[nm];cells.forEach(function(c){if(!c.rec)r.push('-');else if(c.on.indexOf(nm)>=0){r.push('○');cnt++;}else r.push('×');});r.push(cnt+'회');rr.push(r);});
-      if(cells.some(function(c){return c.vis.length;})){var vt=0,vr=['방문자'];cells.forEach(function(c){if(!c.rec)vr.push('-');else{vr.push(c.vis.length+'명');vt+=c.vis.length;}});vr.push(vt+'명');rr.push(vr);}
       x+=dxTable(rr,w2,{left:[0]});
     });
+    x+=dxPara(dxRun('3. 방문자 명단',{b:true,sz:24}),{before:200,after:100});
+    var anyV=false;
+    sun.forEach(function(d){var v=atVisitors(d);if(v.length){anyV=true;x+=dxPara(dxRun(atMD(d)+'  ',{b:true,sz:20})+dxRun(v.length+'명 · '+v.join(', '),{sz:20}),{after:40});}});
+    if(!anyV)x+=dxPara(dxRun('방문자 없음',{sz:20}),{after:40});
   }
   return x;
 }
@@ -2222,7 +2242,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=28,MIN_SERVER=19;
+var CLIENT_VER=29,MIN_SERVER=20;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
