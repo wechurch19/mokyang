@@ -284,7 +284,11 @@
   #deptCard .deptSel .dp{background:rgba(255,255,255,.8)}
   #deptCard .deptSel .dp.on{background:var(--ink);color:var(--lime)}
   #deptCard .frm input,#deptCard .frm select,#deptCard .deptRow{background:rgba(255,255,255,.8)}
-  .sgEdit .er{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) auto}
+  .sgEdit .er{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) auto auto;gap:6px}
+  .sgEdit .mv{display:inline-flex;gap:3px}
+  .sgEdit .sgMv{border:0;border-radius:10px;background:var(--tint);color:var(--ink);width:30px;height:38px;font-size:12px;font-family:inherit;padding:0}
+  .sgEdit .sgMv:disabled{opacity:.25}
+  @media(max-width:640px){.sgEdit input{padding:11px 9px;font-size:14px}}
   .sgEdit .sgDel{border:0;border-radius:999px;background:var(--tint);color:var(--ink);padding:9px 11px;font-weight:700;font-size:13px;font-family:inherit;white-space:nowrap}
   .sgEdit .sgDel.armed{background:#ff4a1c;color:#fff}
   .sgAddG{display:flex;gap:8px;margin-top:10px}
@@ -334,6 +338,8 @@
   }
   .deptRow{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;font-size:15px;background:var(--tint)}
   .deptRow.past{opacity:.5}
+  .deptTools{display:flex;justify-content:flex-end;margin:6px 0 2px}
+  .pastBtn{border:0;border-radius:999px;background:rgba(255,255,255,.85);color:var(--ink);padding:7px 14px;font-weight:700;font-size:13px;font-family:inherit}
   .deptRowSel{display:grid;gap:12px}
   .deptSel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .deptSel .dp{border:1.5px solid transparent;background:var(--tint);color:var(--ink);border-radius:14px;padding:12px 2px;font:inherit;font-size:15px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;transition:background .08s,border-color .08s,transform .08s}
@@ -543,6 +549,7 @@
         <div><label for="dWork">사역</label><input id="dWork" maxlength="200" placeholder="예) 수련회 장소 답사" autocomplete="off"></div>
         <div class="btns"><button class="btn gold" id="dAdd">부서 사역 추가</button></div>
       </div>
+      <div class="deptTools"><button type="button" class="pastBtn" id="deptPastBtn" hidden></button></div>
       <div class="deptList" id="deptList"></div>
     </section>
 
@@ -693,7 +700,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycby7YI4GUqfpFgBV6n5YA3UffZSX4xpH7ByA3o0GO7ZuGVgXnBBEBH6SX4qjrXnm0wnK/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -1566,9 +1573,15 @@ function openSgSet(keep){
     var k=keep&&keep.rows[g.n];
     var a=document.createElement('input');a.value=k?k.name:g.name;a.maxLength=12;a.setAttribute('aria-label',(i+1)+'번 소그룹 이름');a.dataset.f='name';a.placeholder='소그룹 이름';
     var b=document.createElement('input');b.value=k?k.leader:g.leader;b.maxLength=20;b.setAttribute('aria-label',(i+1)+'번 섬김이');b.dataset.f='leader';b.placeholder='섬김이';b.setAttribute('list','rosterList');b.autocomplete='off';
+    var mv=el('span','mv');
+    [['▲',-1,'위로'],['▼',1,'아래로']].forEach(function(m){
+      var u=el('button','sgMv',m[0]);u.type='button';u.setAttribute('aria-label',g.name+' 소그룹 '+m[2]+' 이동');
+      if((m[1]<0&&i===0)||(m[1]>0&&i===sg.groups.length-1))u.disabled=true;
+      u.addEventListener('click',function(){moveGroup(g.n,m[1]);});mv.appendChild(u);
+    });
     var d=el('button','sgDel','🗑');d.type='button';d.setAttribute('aria-label',g.name+' 소그룹 삭제');
     arm(d,'🗑','한 번 더',function(){deleteGroup(g.n);});
-    r.appendChild(a);r.appendChild(b);r.appendChild(d);ed.appendChild(r);
+    r.appendChild(a);r.appendChild(b);r.appendChild(mv);r.appendChild(d);ed.appendChild(r);
   });
   $('rosText').value=keep&&keep.ros!=null?keep.ros:sg.roster.join('\n');$('rosCount').textContent='(현재 '+sg.roster.length+'명)';
   $('sgNewName').value=keep?keep.newName:'';
@@ -1589,6 +1602,15 @@ function addGroup(){
   var n=sg.groups.reduce(function(m,g){return Math.max(m,g.n);},0)+1;
   mutate(function(){S.data.sg.groups.push({n:n,name:name,leader:'',members:[]});},function(){return api('addSmall',name,S.ym);})
     .then(function(r){if(r){toast(name+' 소그룹을 만들었습니다.');openSgSet(keep);}});
+}
+function moveGroup(n,dir){
+  var sg=sgData();if(!sg)return;
+  var i=-1;sg.groups.forEach(function(g,k){if(g.n===n)i=k;});
+  var j=i+dir;if(i<0||j<0||j>=sg.groups.length)return;
+  var keep=collectSgEdit();
+  mutate(function(){var a=S.data.sg.groups;var t=a[i];a[i]=a[j];a[j]=t;},function(){return api('moveSmall',n,dir,S.ym);})
+    .then(function(r){if(r)openSgSet(keep);});
+  openSgSet(keep);                                                    // 바로 새 순서로 보여 줌
 }
 function deleteGroup(n){
   var g=sgGroup(n);if(!g)return;
@@ -1834,9 +1856,16 @@ function saveEvent(){
 var DEPT_ORDER=['어린이부','청소년부','청년부','장년부'];
 function renderDept(){
   var d=S.data,list=$('deptList');clear(list);
-  var groups={};d.dept.forEach(function(x){(groups[x.dept]=groups[x.dept]||[]).push(x);});
+  var showPast=prefGet('pastoral_deptpast')==='1',hiddenN=0,pastN=0,groups={};
+  d.dept.forEach(function(x){
+    var past=!!(x.date&&x.date<d.today);
+    if(past){pastN++;if(!showPast){hiddenN++;return;}}                // 날짜가 지난 일정은 숨김
+    (groups[x.dept]=groups[x.dept]||[]).push(x);
+  });
+  var pb=$('deptPastBtn');pb.hidden=!pastN;
+  pb.textContent=showPast?'지난 일정 숨기기':'지난 일정 '+hiddenN+'건 보기';pb.setAttribute('aria-pressed',showPast?'true':'false');
   var names=DEPT_ORDER.filter(function(n){return groups[n];}).concat(Object.keys(groups).filter(function(n){return DEPT_ORDER.indexOf(n)<0;}).sort());
-  if(!names.length)list.appendChild(el('div','none','등록된 부서 사역이 없습니다.'));
+  if(!names.length)list.appendChild(el('div','none',hiddenN?'예정된 부서 사역이 없습니다. (지난 일정 '+hiddenN+'건은 숨겨져 있어요)':'등록된 부서 사역이 없습니다.'));
   names.forEach(function(name){
     var arr=groups[name].slice().sort(function(a,b){var x=a.date||'9999',y=b.date||'9999';return x<y?-1:x>y?1:0;});
     var g=el('div','dgroup');
@@ -2047,6 +2076,7 @@ function init(){
   $('sgSetBtn').addEventListener('click',function(){openSgSet();});
   $('sgNewBtn').addEventListener('click',addGroup);
   $('attBtn').addEventListener('click',openAtt);
+  $('deptPastBtn').addEventListener('click',function(){prefSet('pastoral_deptpast',prefGet('pastoral_deptpast')==='1'?null:'1');renderDept();});
   $('atClose').addEventListener('click',function(){$('attModal').classList.remove('show');});
   $('atY').addEventListener('change',function(){AT.y=Number($('atY').value);atFill();atLoad();});
   $('atM').addEventListener('change',function(){AT.m=Number($('atM').value);AT.d='';atFill();atLoad();});
@@ -2135,7 +2165,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=23,MIN_SERVER=15;
+var CLIENT_VER=24,MIN_SERVER=16;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
