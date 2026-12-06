@@ -229,6 +229,48 @@
   .btn[disabled]{opacity:.45;pointer-events:none}
   .btns{display:flex;gap:8px;flex-wrap:wrap}
 
+  /* 소그룹 관리 */
+  .sgSetBtn{margin-left:auto;border:0;background:var(--tint);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px;font-family:inherit}
+  .sgSel{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sgHint{margin:12px 2px 0;color:var(--mute);font-size:14px}
+  .sgPanel{margin-top:14px;padding:16px;border-radius:20px;background:var(--tint)}
+  .sgPanel[hidden]{display:none}
+  .sgHead{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+  .sgHead b{font-size:20px;font-weight:900;letter-spacing:-.03em}
+  .sgCnt{font:700 12px var(--mono);color:var(--mute)}
+  .sgCols{display:grid;gap:12px}
+  .sgPanel .frm{display:block}
+  .sgPanel .frm label{display:block;margin-bottom:6px;font-weight:700;font-size:14px}
+  .sgRow{display:flex;gap:8px;align-items:stretch}
+  .sgRow input{flex:1;min-width:0;padding:12px 14px;border:1.5px solid transparent;border-radius:14px;background:#fff}
+  .sgRow .btn{padding:10px 16px;white-space:nowrap}
+  .sgMemLab{margin:14px 0 8px;font-weight:700;font-size:14px}
+  .sgChips{display:flex;flex-wrap:wrap;gap:7px}
+  .sgChip{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:7px 8px 7px 14px;font-weight:700;font-size:15px}
+  .sgChip.lead{background:var(--ink);color:var(--lime)}
+  .sgChip button{border:0;background:var(--tint);color:var(--ink);width:22px;height:22px;border-radius:50%;font-size:14px;line-height:1;padding:0}
+  .sgChips .none{color:var(--mute);font-size:14px}
+  .sgModal .sgSecT{margin:20px 0 8px;font-weight:900;font-size:16px}
+  .sgModal .sgSecT:first-of-type{margin-top:0}
+  .sgNote{margin:0 0 8px;color:var(--mute);font-size:13.5px}
+  .sgEdit{display:grid;gap:7px}
+  .sgEdit .er{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr);gap:7px;align-items:center}
+  .sgEdit .er i{font:700 12px var(--mono);color:var(--mute);font-style:normal;text-align:center}
+  .sgEdit input,.sgTA,.sgSelect,.sgFind{width:100%;padding:11px 13px;border:1.5px solid transparent;border-radius:14px;background:var(--tint);font-family:inherit}
+  .sgTA{resize:vertical;line-height:1.6}
+  .sgModal .btns{margin-top:10px}
+  .pickList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:240px;overflow:auto;margin-top:8px;padding:2px}
+  .pickList label{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--tint);font-size:15px;font-weight:600}
+  .pickList label.dis{opacity:.45}
+  .pickList label small{margin-left:auto;font-size:11px;font-weight:600;color:var(--mute)}
+  .pickList input{width:18px;height:18px}
+  .pickList .none{grid-column:1 / -1;color:var(--mute);font-size:14px;padding:6px}
+  @media(min-width:900px){
+    #sgCard{grid-column:1 / -1}
+    #sgSel{grid-template-columns:repeat(8,minmax(0,1fr))}
+    .sgCols{grid-template-columns:1fr 1fr;gap:18px}
+    .pickList{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
   /* 부서별 목록 */
   .deptList{margin-top:16px;display:flex;flex-direction:column;gap:7px}
   /* PC: 부서별 사역은 아래 한 줄 전체 폭으로 넓게(월별 사역 박스는 늘어나지 않음). 모바일은 그대로 */
@@ -413,8 +455,30 @@
       </div>
     </section>
 
+    <section class="card" id="sgCard">
+      <h2><span class="no">03</span>소그룹 관리 <span class="lab">(소그룹을 눌러 섬김이·멤버를 넣어요)</span><button class="sgSetBtn" id="sgSetBtn" type="button">⚙ 설정</button></h2>
+      <div class="deptSel sgSel" id="sgSel" role="radiogroup" aria-label="소그룹 선택"></div>
+      <p class="sgHint" id="sgHint">위에서 소그룹을 선택해 주세요.</p>
+      <div class="sgPanel" id="sgPanel" hidden>
+        <div class="sgHead"><b id="sgName"></b><span class="sgCnt" id="sgCnt"></span></div>
+        <div class="sgCols">
+          <div class="frm">
+            <label for="sgLeaderIn">섬김이</label>
+            <div class="sgRow"><input id="sgLeaderIn" list="rosterList" maxlength="20" placeholder="섬김이 이름" autocomplete="off"><button class="btn gold" id="sgLeaderSave" type="button">지정</button><button class="btn light" id="sgLeaderClear" type="button">비우기</button></div>
+          </div>
+          <div class="frm">
+            <label for="sgIn">멤버 추가</label>
+            <div class="sgRow"><input id="sgIn" list="rosterList" maxlength="20" placeholder="이름을 쓰거나 명단에서 고르기" autocomplete="off"><button class="btn gold" id="sgAddBtn" type="button">추가</button></div>
+          </div>
+        </div>
+        <div class="sgMemLab">멤버 <span class="hint">(이름 옆 ×를 누르면 뺍니다)</span></div>
+        <div class="sgChips" id="sgChips"></div>
+        <datalist id="rosterList"></datalist>
+      </div>
+    </section>
+
     <section class="card" id="deptCard">
-      <h2><span class="no">03</span>부서별 사역 <span class="lab">(이번 주·월별 사역에도 함께 기록돼요)</span><button class="secNew" id="newDept" type="button" hidden></button></h2>
+      <h2><span class="no">04</span>부서별 사역 <span class="lab">(이번 주·월별 사역에도 함께 기록돼요)</span><button class="secNew" id="newDept" type="button" hidden></button></h2>
       <div class="frm">
         <div class="deptRowSel">
           <div><label id="dDeptLab">부서 <span class="hint">(눌러서 선택)</span></label>
@@ -436,7 +500,7 @@
 
     <div class="bottom">
       <section class="card" id="memoCard">
-        <h2><span class="no">04</span>공유 메모장 <span class="lock">목회팀 모두에게 보임</span><button class="secNew" id="newMemo" type="button" hidden></button></h2>
+        <h2><span class="no">05</span>공유 메모장 <span class="lock">목회팀 모두에게 보임</span><button class="secNew" id="newMemo" type="button" hidden></button></h2>
         <div class="frm">
           <textarea id="memoText" maxlength="2000" placeholder="목회팀에 남길 메모를 적어 주세요"></textarea>
           <div class="btns">
@@ -447,7 +511,7 @@
       </section>
 
       <section class="card" id="noteCard">
-        <h2><span class="no">05</span>개인 메모장 <span class="lock">🔒 나만 볼 수 있음</span></h2>
+        <h2><span class="no">06</span>개인 메모장 <span class="lock">🔒 나만 볼 수 있음</span></h2>
         <div class="frm">
           <textarea id="noteText" maxlength="5000" placeholder="나만 보는 메모입니다. 다른 직분에게는 보이지 않습니다."></textarea>
           <div class="btns">
@@ -517,6 +581,28 @@
   </div>
 </div>
 
+<!-- ================= 소그룹 설정 모달 ================= -->
+<div class="overlay" id="sgModal">
+  <div class="modal wide sgModal">
+    <h3>소그룹 설정</h3>
+    <div class="sgSecT">① 소그룹 이름 · 섬김이 수정</div>
+    <div class="sgEdit" id="sgEdit"></div>
+    <div class="btns"><button class="btn gold" id="sgEditSave" type="button">이름·섬김이 저장</button></div>
+
+    <div class="sgSecT">② 전교인 명단 <span class="hint" id="rosCount"></span></div>
+    <p class="sgNote">한 줄에 한 명씩(또는 쉼표로 구분) 적어 주세요. 엑셀·카톡 명단을 그대로 붙여 넣어도 됩니다.</p>
+    <textarea id="rosText" class="sgTA" rows="6" placeholder="김철수&#10;이영희&#10;박민수"></textarea>
+    <div class="btns"><button class="btn gold" id="rosSave" type="button">명단 저장</button></div>
+
+    <div class="sgSecT">③ 명단에서 소그룹에 넣기</div>
+    <div class="sgRow"><select id="pickGrp" class="sgSelect"></select><input id="pickFind" class="sgFind" placeholder="이름 찾기" autocomplete="off"></div>
+    <div class="pickList" id="pickList"></div>
+    <div class="btns"><button class="btn gold" id="pickSave" type="button">선택한 분으로 저장</button></div>
+
+    <div class="btns"><button class="btn light" id="sgClose" type="button">닫기</button></div>
+  </div>
+</div>
+
 <div id="setup">
   <div class="box">
     <h1>처음 한 번만 설정해요</h1>
@@ -533,7 +619,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbxwfIjBzxR7RsqwggSYhoROZ_aicgHP_sWD-wKmBf22UNWpCDn3Rv13bB7Qaqz-wt7H/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -1102,9 +1188,148 @@ function mutate(change,request){
   });
 }
 
+
+/* ---------- 소그룹 관리 ---------- */
+function sgData(){return S.data&&S.data.sg?S.data.sg:null;}
+function sgGroup(n){var sg=sgData();if(!sg)return null;for(var i=0;i<sg.groups.length;i++)if(sg.groups[i].n===n)return sg.groups[i];return null;}
+/** 이 사람이 (exceptN 말고) 속해 있는 소그룹 */
+function sgWhere(name,exceptN){
+  var sg=sgData();if(!sg)return null;
+  for(var i=0;i<sg.groups.length;i++){var g=sg.groups[i];if(g.n===exceptN)continue;if(g.leader===name||g.members.indexOf(name)>=0)return g;}
+  return null;
+}
+function sgFree(){
+  var sg=sgData(),used={};
+  sg.groups.forEach(function(g){if(g.leader)used[g.leader]=1;g.members.forEach(function(m){used[m]=1;});});
+  return sg.roster.filter(function(n){return !used[n];});
+}
+function renderSmall(){
+  var sg=sgData(),box=$('sgSel');clear(box);
+  if(!sg){$('sgHint').hidden=false;$('sgHint').textContent='소그룹 정보를 불러오는 중입니다…';$('sgPanel').hidden=true;return;}
+  sg.groups.forEach(function(g){
+    var b=el('button','dp',g.name),on=S.sgSel===g.n;
+    b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',on?'true':'false');b.dataset.n=g.n;
+    if(on)b.classList.add('on');box.appendChild(b);
+  });
+  var g=sgGroup(S.sgSel);
+  $('sgHint').hidden=!!g;$('sgHint').textContent='위에서 소그룹을 선택해 주세요.';
+  $('sgPanel').hidden=!g;
+  var dl=$('rosterList');clear(dl);
+  sgFree().forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o);});
+  if(!g)return;
+  $('sgName').textContent=g.name+' 소그룹';
+  $('sgCnt').textContent=(g.members.length+(g.leader?1:0))+'명';
+  var sig=g.n+'|'+g.leader;
+  if(S.sgShown!==sig){$('sgLeaderIn').value=g.leader;S.sgShown=sig;}
+  var chips=$('sgChips');clear(chips);
+  if(g.leader)chips.appendChild(el('span','sgChip lead','섬김이 · '+g.leader));
+  g.members.forEach(function(m){
+    var c=el('span','sgChip');c.appendChild(el('span',null,m));
+    var x=el('button',null,'×');x.type='button';x.setAttribute('aria-label',m+' 빼기');x.dataset.m=m;c.appendChild(x);chips.appendChild(c);
+  });
+  if(!g.leader&&!g.members.length)chips.appendChild(el('div','none','아직 섬김이와 멤버가 없습니다.'));
+}
+/** 한 소그룹의 이름·섬김이·멤버 중 보낸 것만 바꿉니다 (화면 먼저, 서버는 뒤에서) */
+function sgSave(n,patch,okMsg){
+  var item={n:n};Object.keys(patch).forEach(function(k){item[k]=patch[k];});
+  return mutate(function(){
+    var g=sgGroup(n);Object.keys(patch).forEach(function(k){g[k]=patch[k];});
+    if(patch.leader)g.members=g.members.filter(function(m){return m!==patch.leader;});
+  },function(){return api('saveSmall',[item],S.ym);}).then(function(r){if(r&&okMsg)toast(okMsg);});
+}
+function sgAddMember(){
+  var g=sgGroup(S.sgSel);if(!g)return;
+  var name=$('sgIn').value.replace(/[,\s]+/g,' ').trim();
+  if(!name){toast('추가할 이름을 입력하거나 명단에서 골라 주세요.');return;}
+  if(g.leader===name||g.members.indexOf(name)>=0){toast(name+'님은 이미 이 소그룹에 있습니다.');return;}
+  var w=sgWhere(name,g.n);
+  if(w){toast(name+'님은 이미 '+w.name+' 소그룹에 있습니다. 먼저 그 소그룹에서 빼 주세요.');return;}
+  $('sgIn').value='';
+  sgSave(g.n,{members:g.members.concat([name])},name+'님을 '+g.name+' 소그룹에 넣었습니다.');
+}
+function sgSetLeader(clearIt){
+  var g=sgGroup(S.sgSel);if(!g)return;
+  var name=clearIt?'':$('sgLeaderIn').value.replace(/[,\s]+/g,' ').trim();
+  if(name===g.leader){toast(name?'이미 섬김이입니다.':'섬김이가 비어 있습니다.');return;}
+  if(!clearIt&&!name){toast('섬김이 이름을 입력하거나 명단에서 골라 주세요.');return;}
+  var w=name?sgWhere(name,g.n):null;
+  if(w){toast(name+'님은 이미 '+w.name+' 소그룹에 있습니다. 먼저 그 소그룹에서 빼 주세요.');return;}
+  if(clearIt)$('sgLeaderIn').value='';
+  sgSave(g.n,{leader:name},name?'섬김이를 '+name+'님으로 지정했습니다.':'섬김이를 비웠습니다.');
+}
+
+/* 소그룹 설정(이름·섬김이 / 전교인 명단 / 명단에서 넣기) */
+function openSgSet(){
+  var sg=sgData();if(!sg){toast('소그룹 정보를 아직 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.');return;}
+  var ed=$('sgEdit');clear(ed);
+  sg.groups.forEach(function(g){
+    var r=el('div','er');r.dataset.n=g.n;r.appendChild(el('i',null,String(g.n)));
+    var a=document.createElement('input');a.value=g.name;a.maxLength=12;a.setAttribute('aria-label',g.n+'번 소그룹 이름');a.dataset.f='name';a.placeholder='소그룹 이름';
+    var b=document.createElement('input');b.value=g.leader;b.maxLength=20;b.setAttribute('aria-label',g.n+'번 섬김이');b.dataset.f='leader';b.placeholder='섬김이';b.setAttribute('list','rosterList');b.autocomplete='off';
+    r.appendChild(a);r.appendChild(b);ed.appendChild(r);
+  });
+  $('rosText').value=sg.roster.join('\n');$('rosCount').textContent='(현재 '+sg.roster.length+'명)';
+  var sel=$('pickGrp');clear(sel);
+  sg.groups.forEach(function(g){var o=document.createElement('option');o.value=g.n;o.textContent=g.name;sel.appendChild(o);});
+  sel.value=S.sgSel||sg.groups[0].n;$('pickFind').value='';
+  renderPick();$('sgModal').classList.add('show');
+}
+function renderPick(){
+  var sg=sgData(),box=$('pickList');clear(box);if(!sg)return;
+  var g=sgGroup(Number($('pickGrp').value));if(!g)return;
+  if(!sg.roster.length){box.appendChild(el('div','none','전교인 명단이 비어 있습니다. 위 ②에서 먼저 명단을 저장해 주세요.'));return;}
+  sg.roster.forEach(function(n){
+    var other=sgWhere(n,g.n),lead=g.leader===n;
+    var lb=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.value=n;
+    cb.checked=lead||g.members.indexOf(n)>=0;cb.disabled=!!other||lead;
+    lb.appendChild(cb);lb.appendChild(el('span',null,n));
+    if(other||lead)lb.classList.add('dis');
+    if(other)lb.appendChild(el('small',null,other.name));else if(lead)lb.appendChild(el('small',null,'섬김이'));
+    lb.dataset.n=n;box.appendChild(lb);
+  });
+  filterPick();
+}
+function filterPick(){
+  var q=$('pickFind').value.trim();
+  Array.prototype.forEach.call($('pickList').querySelectorAll('label'),function(l){l.style.display=(!q||l.dataset.n.indexOf(q)>=0)?'':'none';});
+}
+function saveSgEdit(){
+  var sg=sgData();if(!sg)return;
+  var items=[],names={};
+  Array.prototype.forEach.call($('sgEdit').querySelectorAll('.er'),function(r){
+    var n=Number(r.dataset.n),g=sgGroup(n),it={n:n};
+    var nm=r.querySelector('[data-f=name]').value.replace(/[,\s]+/g,' ').trim(),ld=r.querySelector('[data-f=leader]').value.replace(/[,\s]+/g,' ').trim();
+    names[nm]=(names[nm]||0)+1;
+    if(nm!==g.name)it.name=nm;
+    if(ld!==g.leader)it.leader=ld;
+    if(it.name!==undefined||it.leader!==undefined)items.push(it);
+  });
+  for(var i=0;i<items.length;i++)if(items[i].name===''){toast('소그룹 이름은 비워 둘 수 없습니다.');return;}
+  var dup=Object.keys(names).filter(function(k){return k&&names[k]>1;})[0];
+  if(dup){toast('소그룹 이름이 겹칩니다: '+dup);return;}
+  if(!items.length){toast('바뀐 내용이 없습니다.');return;}
+  mutate(function(){
+    items.forEach(function(it){var g=sgGroup(it.n);if(it.name!==undefined)g.name=it.name;if(it.leader!==undefined){g.leader=it.leader;if(it.leader)g.members=g.members.filter(function(m){return m!==it.leader;});}});
+  },function(){return api('saveSmall',items,S.ym);}).then(function(r){if(r){toast('소그룹 이름·섬김이를 저장했습니다.');openSgSetKeep();}});
+}
+function openSgSetKeep(){if($('sgModal').classList.contains('show'))openSgSet();}
+function saveRoster(){
+  var list=[],seen={};
+  $('rosText').value.split(/[\n\r,]+/).forEach(function(x){x=x.replace(/\s+/g,' ').trim();if(x&&!seen[x]){seen[x]=1;list.push(x);}});
+  mutate(function(){S.data.sg.roster=list;},function(){return api('saveRoster',list,S.ym);})
+    .then(function(r){if(r){toast('전교인 명단 '+list.length+'명을 저장했습니다.');openSgSetKeep();}});
+}
+function savePick(){
+  var g=sgGroup(Number($('pickGrp').value));if(!g)return;
+  var sg=sgData(),inRoster={};sg.roster.forEach(function(n){inRoster[n]=1;});
+  var keep=g.members.filter(function(m){return !inRoster[m];});       // 명단에 없는 직접 입력 멤버는 그대로 둠
+  Array.prototype.forEach.call($('pickList').querySelectorAll('input:checked:not(:disabled)'),function(c){keep.push(c.value);});
+  sgSave(g.n,{members:keep},g.name+' 소그룹 멤버를 저장했습니다. ('+keep.length+'명)').then(function(){renderPick();});
+}
+
 function renderAll(){
   if(!S.data)return;
-  renderHero();renderWeek();renderCalendar();renderDept();renderBadge();feedRender();
+  renderHero();renderWeek();renderCalendar();renderSmall();renderDept();renderBadge();feedRender();
   if($('dayModal').classList.contains('show')&&S.dayYmd)renderDayList(S.dayYmd);
   if($('memoModal').classList.contains('show'))renderMemoList();
 }
@@ -1481,6 +1706,23 @@ function init(){
   $('eClose').addEventListener('click',closeDay);
   $('eCancelEdit').addEventListener('click',function(){resetForm($('eDate').value);});
   $('dAdd').addEventListener('click',addDept);
+  $('sgSel').addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.dp'):null;if(!b)return;S.sgSel=Number(b.dataset.n);renderSmall();});
+  $('sgChips').addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button[data-m]'):null,g=sgGroup(S.sgSel);if(!b||!g)return;
+    var m=b.dataset.m;sgSave(g.n,{members:g.members.filter(function(x){return x!==m;})},m+'님을 뺐습니다.');
+  });
+  $('sgAddBtn').addEventListener('click',sgAddMember);
+  $('sgIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sgAddMember();}});
+  $('sgLeaderSave').addEventListener('click',function(){sgSetLeader(false);});
+  $('sgLeaderClear').addEventListener('click',function(){sgSetLeader(true);});
+  $('sgLeaderIn').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sgSetLeader(false);}});
+  $('sgSetBtn').addEventListener('click',openSgSet);
+  $('sgClose').addEventListener('click',function(){$('sgModal').classList.remove('show');});
+  $('sgEditSave').addEventListener('click',saveSgEdit);
+  $('rosSave').addEventListener('click',saveRoster);
+  $('pickGrp').addEventListener('change',renderPick);
+  $('pickFind').addEventListener('input',filterPick);
+  $('pickSave').addEventListener('click',savePick);
   Array.prototype.forEach.call(document.querySelectorAll('#deptSel .dp'),function(b){
     b.addEventListener('click',function(){
       $('dDept').value=b.getAttribute('data-dept');
@@ -1554,7 +1796,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=20,MIN_SERVER=12;
+var CLIENT_VER=21,MIN_SERVER=13;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
