@@ -637,11 +637,13 @@
   <div class="modal wide">
     <h3>새 소식</h3>
     <div id="newList"></div>
+    <div id="pushDiag" class="note" hidden style="white-space:pre-wrap;line-height:1.6;font-size:13px;margin-top:10px"></div>
     <div class="btns">
       <button class="btn gold" id="newAll" type="button">모두 읽음</button>
       <button class="btn light" id="newClear" type="button">🗑 읽은 소식 지우기</button>
       <button class="btn light" id="sndBtn" type="button">🔊 소리 켜짐</button>
       <button class="btn light" id="sndTest" type="button">🔔 소리 시험</button>
+      <button class="btn light" id="pushChk" type="button">🩺 알림 점검</button>
       <button class="btn light" id="newClose" type="button">닫기</button>
     </div>
   </div>
@@ -717,7 +719,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbxRNXQJzZEJuQR-VPV_rPGhV1hpkxgAkIOGSaEDfiFGkGjUBtjfgFLBizf6T_-E3JfK/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -1233,6 +1235,38 @@ function renderNewList(){
     });
     box.appendChild(r);
   });
+}
+/** 알림 점검: 이 기기 상태 + 서버에 등록된 기기 + 최근 발송 결과를 보여주고, 시험 알림을 보냅니다 */
+function pushDiag(){
+  var box=$('pushDiag');box.hidden=false;box.textContent='점검 중…';
+  var L=[];
+  L.push('■ 이 기기');
+  L.push('· 알림 권한: '+(window.Notification?({granted:'허용',denied:'차단됨 (브라우저·기기 설정에서 허용 필요)',default:'아직 묻지 않음'}[Notification.permission]||Notification.permission):'이 브라우저는 알림 미지원'));
+  L.push('· 이 앱의 알림 스위치: '+(prefGet('noti')==='1'?'켜짐':'꺼짐 (상단 🔔을 눌러 켜세요)'));
+  L.push('· 소리: '+(prefGet('snd')==='0'?'꺼짐 (🔊 버튼으로 켜세요)':'켜짐'));
+  var sw=swReady().then(function(reg){
+    if(!reg){L.push('· 백그라운드 알림(앱이 꺼진 때): 사용 불가 — 앱을 홈 화면/설치형으로 열어야 합니다');return null;}
+    return reg.pushManager.getSubscription().then(function(sub){
+      L.push('· 푸시 등록: '+(sub?'이 기기에 있음':'이 기기에 없음 → 🔔을 껐다 켜 주세요'));
+      return sub;
+    });
+  }).catch(function(){L.push('· 푸시 상태를 확인하지 못했습니다.');});
+  sw.then(function(){return api('pushCheck');}).then(function(d){
+    L.push('');L.push('■ 서버에 등록된 기기: '+d.devices.length+'대');
+    d.devices.forEach(function(x){L.push('· '+x.role+' · '+x.at+' · '+(x.host||'')+' · '+(x.ua||'').substring(0,40));});
+    if(!d.devices.length)L.push('→ 등록된 기기가 없습니다. 각 기기에서 상단 🔔 [알림 켜기]를 눌러 주세요.');
+    L.push('');L.push('■ 최근 발송 기록 (새 내용이 올라올 때마다 남습니다)');
+    if(!d.log.length)L.push('· 아직 기록이 없습니다.');
+    d.log.forEach(function(x){L.push('· '+x.at+' '+x.kind+' → 기기 '+x.devices+'대 · '+(x.result||'-')+(x.err?' · ⚠ '+x.err:''));});
+    L.push('(응답 201 = 전달 성공 / 401·403 = 서명 거부 / 404·410 = 만료된 기기(자동 삭제) / 실패 = 서버의 외부 연결 권한 없음 → 메뉴 ⑦ 실행)');
+    box.textContent=L.join('\n');
+    return api('pushTestNow').then(function(r){
+      L.push('');
+      L.push('■ 시험 알림: 등록 기기 '+r.devices+'대 중 '+r.sent+'대에 보냈습니다.'+(r.err?' ⚠ '+r.err:''));
+      if(r.devices&&!r.sent)L.push('→ 보내기가 거부됐거나 외부 연결 권한이 없습니다. Apps Script 편집기에서 메뉴 ⑦(pushTest)을 한 번 실행해 권한을 승인하고, 새 버전으로 다시 배포해 주세요.');
+      box.textContent=L.join('\n');
+    });
+  }).catch(function(e){box.textContent=L.join('\n')+'\n\n⚠ '+(e&&e.message||'점검 실패');});
 }
 function openNew(){feedLoad();renderNewList();$('newModal').classList.add('show');}
 
@@ -2212,6 +2246,7 @@ function init(){
     feedSave();renderNewList();toast('읽은 소식 '+n+'건을 목록에서 지웠습니다.');
   });
   $('newAll').addEventListener('click',function(){markRead(feedUnread().map(fkey));toast('모두 읽음으로 표시했습니다.');});
+  $('pushChk').addEventListener('click',pushDiag);
   $('sndTest').addEventListener('click',function(){unlockAudio();var was=prefGet('snd');prefSet('snd','1');beep();prefSet('snd',was==null?'1':was);toast('알림음을 울렸습니다. 안 들리면 기기 음량과 무음(진동) 설정을 확인해 주세요.');});
   $('sndBtn').addEventListener('click',function(){prefSet('snd',soundOn()?'0':'1');if(soundOn())beep();renderNewList();});
   $('newModal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('show');});
@@ -2264,7 +2299,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=30,MIN_SERVER=20;
+var CLIENT_VER=31,MIN_SERVER=21;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
