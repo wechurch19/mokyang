@@ -720,7 +720,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbwRejqNbCulSDf0q5sO2EPw3BaYGTlAzVUx1h3dlOIf6N8uQNyJHa9XiIZWcjdhlkmE/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -937,10 +937,13 @@ function enterApp(init){
   if(init&&init.snap){
     S.notes=init.notes||[];applySnap(init.snap);renderNotes();
   }else{
-    var shown=showCached(S.role);                  // 이전 화면 데이터가 있으면 먼저 보여 주고
+    var shown=showCached(S.role);                  // 이전 화면 데이터가 있으면 먼저 보여 줍니다 (입장 정보가 있으므로 바로 누를 수 있음)
     if(!shown)showSkeleton();
-    if(shown)bootLock(true);
-    api('bootstrap','').then(function(b){bootLock(false);S.notes=b.notes||[];applySnap(b.snap);renderNotes();}).catch(function(e){bootLock(false);fail(e);});
+    api('bootstrap','').then(function(b){
+      bootLock(false);
+      if(S.inflight>0||S.noteInflight>0){S.lastLoad=0;return;}   // 서버 응답을 기다리는 사이 직접 저장한 것이 있으면 그 응답이 더 최신이므로 덮어쓰지 않음
+      S.notes=b.notes||[];applySnap(b.snap);renderNotes();
+    }).catch(function(e){bootLock(false);fail(e);});
   }
 }
 function logout(msg){
@@ -2301,7 +2304,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=32,MIN_SERVER=21;
+var CLIENT_VER=33,MIN_SERVER=21;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
