@@ -217,6 +217,8 @@
   .frm input:focus,.frm select:focus,.frm textarea:focus{outline:none;border-color:var(--ink);background:#fff}
   .frm textarea{min-height:112px;resize:vertical;line-height:1.6}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chip.cont{opacity:.78}
+  .dayEvt .rg{font:600 12px var(--mono);color:var(--acc);white-space:nowrap}
   .btn{border:0;border-radius:999px;padding:12px 22px;background:var(--ink);color:#fff;font-weight:800;letter-spacing:-.01em;transition:transform .06s,filter .08s}
   .btn:hover{filter:brightness(1.18)}
   .btn:active{transform:scale(.96)}
@@ -340,10 +342,10 @@
   @media(min-width:900px){
     #monthCard{align-self:start}
     #deptCard{grid-column:1 / -1}
-    #deptCard .frm{grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) auto;align-items:end;gap:12px 14px}
-    #deptCard .frm .deptRowSel{grid-column:1 / 3;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,1.1fr)}
-    #deptCard .frm > div:nth-child(2){grid-column:1 / 3}
-    #deptCard .frm .btns{grid-column:3;grid-row:1 / span 2;align-self:end}
+    #deptCard .frm{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px 14px}
+    #deptCard .frm .deptRowSel{grid-column:1;grid-template-columns:minmax(0,1.25fr) minmax(0,1.6fr) minmax(0,1.15fr);align-items:end}
+    #deptCard .frm > div:nth-child(2){grid-column:1}
+    #deptCard .frm .btns{grid-column:2;grid-row:1 / span 2;align-self:end}
     #deptList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;align-items:start}
     #deptList > .none{grid-column:1 / -1}
   }
@@ -554,7 +556,8 @@
               <button type="button" class="dp" role="radio" aria-checked="false" data-dept="청년부">청년부</button>
               <button type="button" class="dp" role="radio" aria-checked="false" data-dept="장년부">장년부</button>
             </div></div>
-          <div><label for="dDate">일정</label><input id="dDate" type="date"></div>
+          <div class="row2 dRange"><div><label for="dDate">시작일</label><input id="dDate" type="date"></div>
+            <div><label for="dEnd">종료일 <span class="hint">(여러 날일 때)</span></label><input id="dEnd" type="date"></div></div>
           <div class="dTimeBox"><label id="dTimeLab">시간</label><div id="dTime" data-tp aria-labelledby="dTimeLab"></div></div>
         </div>
         <div><label for="dWork">사역</label><input id="dWork" maxlength="200" placeholder="예) 수련회 장소 답사" autocomplete="off"></div>
@@ -609,9 +612,10 @@
     <hr class="sep" id="daySep">
     <div class="frm">
       <div class="row2">
-        <div><label for="eDate">날짜</label><input id="eDate" type="date"></div>
-        <div><label id="eTimeLab">시간</label><div id="eTime" data-tp aria-labelledby="eTimeLab"></div></div>
+        <div><label for="eDate">시작일</label><input id="eDate" type="date"></div>
+        <div><label for="eEnd">종료일 <span class="hint">(여러 날일 때)</span></label><input id="eEnd" type="date"></div>
       </div>
+      <div><label id="eTimeLab">시간</label><div id="eTime" data-tp aria-labelledby="eTimeLab"></div></div>
       <div><label for="eTitle">내용</label><input id="eTitle" maxlength="200" placeholder="예) 새가족 심방" autocomplete="off"></div>
       <div><label for="eOwner">담당자</label><select id="eOwner"></select></div>
       <div class="btns">
@@ -720,7 +724,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbxZ2GI1dg4dBUeJgYXBeO5gA8ogfRFSn7gldrVYKexH3IlxRN8oTL-Nnha9RUC_s9Fe/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -770,6 +774,15 @@ function toast(msg){var t=$('toast');t.textContent=msg;t.style.display='block';c
 function dowOf(ymd){var p=ymd.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).getUTCDay();}
 function longDate(ymd){var p=ymd.split('-');return (+p[0])+'년 '+(+p[1])+'월 '+(+p[2])+'일 ('+DOW[dowOf(ymd)]+')';}
 function shortMD(ymd){var p=ymd.split('-');return (+p[1])+'/'+(+p[2]);}
+function endOf(it){return it.end&&it.end>it.date?it.end:it.date;}
+function covers(it,ymd){return it.date<=ymd&&endOf(it)>=ymd;}
+function rangeTxt(it){return it.end&&it.end>it.date?shortMD(it.date)+'~'+shortMD(it.end):shortMD(it.date);}
+function nightsTxt(it){if(!(it.end&&it.end>it.date))return '';var n=Math.round((Date.parse(it.end)-Date.parse(it.date))/86400000);return n+'박 '+(n+1)+'일';}
+function eachDay(a,b,fn){var p=a.split('-'),t=Date.UTC(+p[0],+p[1]-1,+p[2]),q=b.split('-'),e=Date.UTC(+q[0],+q[1]-1,+q[2]);
+  for(var n=0;t<=e&&n<400;t+=86400000,n++){var d=new Date(t);fn(d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate()));}}
+function linkRange(sId,eId){var s=$(sId),e=$(eId);
+  s.addEventListener('change',function(){e.min=s.value||'';if(e.value&&s.value&&e.value<s.value)e.value=s.value;});
+  e.addEventListener('focus',function(){e.min=s.value||'';if(!e.value&&s.value)e.value=s.value;});}
 function monthLabel(ym){var p=ym.split('-');return p[0].substring(2)+'년 '+(+p[1])+'월';}
 function addMonth(ym,n){var p=ym.split('-'),t=new Date(Date.UTC(+p[0],+p[1]-1+n,1));return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1);}
 function nowStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
@@ -1844,19 +1857,19 @@ function renderDday(){
   $('ddHint').textContent=list.length?'(가까운 순 · 최대 5개)':'';
   if(!list.length){box.appendChild(el('div','ddnone','다가오는 사역이 없습니다. 달력에서 일정을 입력해 보세요.'));return;}
   list.forEach(function(it,i){
-    var n=ddayOf(it.date);
-    var b=el('button','dd'+(i===0?' first':'')+(n===0?' today':''));b.type='button';
-    b.appendChild(el('span','dn',n===0?'D-DAY':'D-'+n));
+    var n=ddayOf(it.date),ing=n<0;                   // 시작일이 지났어도 종료일 전이면 '진행중'
+    var b=el('button','dd'+(i===0?' first':'')+(n===0||ing?' today':''));b.type='button';
+    b.appendChild(el('span','dn',ing?'진행중':n===0?'D-DAY':'D-'+n));
     var dx=el('span','dx');
     dx.appendChild(el('span','dt',it.text));
-    dx.appendChild(el('span','dm',shortMD(it.date)+' '+DOW[dowOf(it.date)]+(it.time?' '+it.time:'')+' · '+it.who));
+    dx.appendChild(el('span','dm',(it.end&&it.end>it.date?rangeTxt(it)+' ('+nightsTxt(it)+')':shortMD(it.date)+' '+DOW[dowOf(it.date)])+(it.time?' '+it.time:'')+' · '+it.who));
     b.appendChild(dx);
     b.addEventListener('click',function(){goMonth(it.date.substring(0,7));openDay(it.date);});
     box.appendChild(b);
   });
 }
 function putUpcoming(item){
-  if(item.date<S.data.today)return;
+  if(endOf(item)<S.data.today)return;
   S.data.upcoming.push(item);sortItems(S.data.upcoming);
 }
 function dropUpcoming(kind,id){
@@ -1867,7 +1880,7 @@ function dropUpcoming(kind,id){
 function renderWeek(){
   var d=S.data,body=$('weekBody');clear(body);
   $('weekLabel').textContent='('+d.weekLabel+')';
-  var by={};d.weekItems.forEach(function(it){(by[it.date]=by[it.date]||[]).push(it);});
+  var by={};d.weekItems.forEach(function(it){eachDay(it.date<d.weekStart?d.weekStart:it.date,endOf(it)>d.weekEnd?d.weekEnd:endOf(it),function(k){(by[k]=by[k]||[]).push(it);});});
   var p=d.weekStart.split('-'),base=Date.UTC(+p[0],+p[1]-1,+p[2]);
   for(var i=0;i<7;i++){
     var t=new Date(base+i*86400000);
@@ -1879,8 +1892,8 @@ function renderWeek(){
     if(!list.length)items.appendChild(el('div','none','—'));
     list.forEach(function(it){
       var r=el('div','item');r.setAttribute('data-nk','e'+it.id);
-      r.appendChild(el('span','tm',it.time||''));
-      var tx=el('span','tx',it.text);r.appendChild(tx);
+      r.appendChild(el('span','tm',it.end&&it.end>it.date?(ymd===it.date?'시작':ymd===it.end?'종료':'이어서'):(it.time||'')));
+      var tx=el('span','tx',it.text+(it.end&&it.end>it.date?' ('+rangeTxt(it)+')':''));r.appendChild(tx);
       r.appendChild(el('span','tag '+(it.kind==='dept'?'dept':RCLS[it.who]||''),it.who));
       items.appendChild(r);
     });
@@ -1897,7 +1910,7 @@ function renderCalendar(){
   var ym=S.ym.split('-'),y=+ym[0],m=+ym[1];
   var first=new Date(Date.UTC(y,m-1,1)).getUTCDay();
   var days=new Date(Date.UTC(y,m,0)).getUTCDate();
-  var by={};items.forEach(function(it){(by[it.date]=by[it.date]||[]).push(it);});
+  var by={};items.forEach(function(it){eachDay(it.date<S.ym+'-01'?S.ym+'-01':it.date,endOf(it)>S.ym+'-31'?S.ym+'-31':endOf(it),function(k){if(k.substring(0,7)===S.ym)(by[k]=by[k]||[]).push(it);});});
   for(var i=0;i<first;i++)g.appendChild(el('div','cell empty'));
   for(var day=1;day<=days;day++){
     (function(day){
@@ -1906,7 +1919,7 @@ function renderCalendar(){
       c.type='button';c.setAttribute('aria-label',m+'월 '+day+'일');
       c.appendChild(el('span','n',String(day)));
       var list=by[ymd]||[],chips=el('div','chips');
-      list.slice(0,3).forEach(function(it){chips.appendChild(el('div','chip '+(RCLS[it.owner]||''),(it.time?it.time+' ':'')+it.title));});
+      list.slice(0,3).forEach(function(it){var multi=it.end&&it.end>it.date,cont=multi&&ymd!==it.date;chips.appendChild(el('div','chip '+(RCLS[it.owner]||'')+(cont?' cont':''),(cont?'↳ ':'')+(!multi&&it.time?it.time+' ':'')+it.title));});
       c.appendChild(chips);
       if(list.length>3)c.appendChild(el('div','more','+'+(list.length-3)+'건 더'));
       c.addEventListener('click',function(){openDay(ymd);});
@@ -1922,7 +1935,7 @@ function goMonth(ym){
 /* ---------- 날짜 모달 / 일정 ---------- */
 function dayItems(ymd){
   var m=S.data&&S.data.months[ymd.substring(0,7)];
-  return m?m.filter(function(e){return e.date===ymd;}):[];
+  return m?m.filter(function(e){return covers(e,ymd);}):[];
 }
 function openDay(ymd){
   S.dayYmd=ymd;$('dayTitle').textContent=longDate(ymd);
@@ -1931,7 +1944,7 @@ function openDay(ymd){
 }
 function resetForm(ymd){
   S.editId=null;
-  $('eDate').value=ymd;tpSet('eTime','');$('eTitle').value='';$('eOwner').value=S.role;
+  $('eDate').value=ymd;$('eEnd').value='';$('eEnd').min=ymd;tpSet('eTime','');$('eTitle').value='';$('eOwner').value=S.role;
   $('eSave').textContent='저장';$('eCancelEdit').hidden=true;
 }
 function renderDayList(ymd){
@@ -1940,7 +1953,8 @@ function renderDayList(ymd){
   $('daySep').hidden=!list.length;
   list.forEach(function(it){
     var r=el('div','dayEvt');r.setAttribute('data-nk','e'+it.id);
-    r.appendChild(el('span','tm',it.time||'종일'));
+    if(it.end&&it.end>it.date)r.appendChild(el('span','rg',rangeTxt(it)+' · '+nightsTxt(it)));
+    else r.appendChild(el('span','tm',it.time||'종일'));
     var tx=el('span','tx',it.title);r.appendChild(tx);
     r.appendChild(el('span','tag '+(RCLS[it.owner]||''),it.owner));
     if(mine(it.by)){
@@ -1948,7 +1962,7 @@ function renderDayList(ymd){
       var del=el('button','btn sm danger','삭제');del.type='button';
       if(isTmp(it.id)){ed.disabled=true;del.disabled=true;}
       ed.addEventListener('click',function(){
-        S.editId=it.id;$('eDate').value=it.date;tpSet('eTime',it.time);
+        S.editId=it.id;$('eDate').value=it.date;$('eEnd').value=it.end||'';$('eEnd').min=it.date;tpSet('eTime',it.time);
         $('eTitle').value=it.title;$('eOwner').value=it.owner;
         $('eSave').textContent='수정 저장';$('eCancelEdit').hidden=false;$('eTitle').focus();
       });
@@ -1970,19 +1984,23 @@ function removeEvent(id){
   dropUpcoming('event',id);
 }
 function putEvent(e){
-  var arr=S.data.months[e.date.substring(0,7)];
-  if(arr){arr.push(e);sortItems(arr);}
-  if(e.date>=S.data.weekStart&&e.date<=S.data.weekEnd){
-    S.data.weekItems.push({kind:'event',id:e.id,date:e.date,time:e.time,text:e.title,who:e.owner});sortItems(S.data.weekItems);
+  Object.keys(S.data.months).forEach(function(k){
+    if(e.date<=k+'-31'&&endOf(e)>=k+'-01'){var arr=S.data.months[k];arr.push(e);sortItems(arr);}
+  });
+  if(e.date<=S.data.weekEnd&&endOf(e)>=S.data.weekStart){
+    S.data.weekItems.push({kind:'event',id:e.id,date:e.date,end:e.end||'',time:e.time,text:e.title,who:e.owner});sortItems(S.data.weekItems);
   }
-  putUpcoming({kind:'event',id:e.id,date:e.date,time:e.time,text:e.title,who:e.owner,by:e.by,at:e.at||''});
+  putUpcoming({kind:'event',id:e.id,date:e.date,end:e.end||'',time:e.time,text:e.title,who:e.owner,by:e.by,at:e.at||''});
 }
 function saveEvent(){
-  var ev={id:S.editId,date:$('eDate').value,time:tpGet('eTime'),title:$('eTitle').value,owner:$('eOwner').value};
-  if(!ev.date){toast('날짜를 입력해 주세요.');return;}
+  var ev={id:S.editId,date:$('eDate').value,end:$('eEnd').value,time:tpGet('eTime'),title:$('eTitle').value,owner:$('eOwner').value};
+  if(!ev.date){toast('시작일을 입력해 주세요.');return;}
+  if(ev.end&&ev.end<ev.date){toast('종료일은 시작일보다 빠를 수 없어요.');return;}
+  if(ev.end===ev.date)ev.end='';
+  if(ev.end&&Math.round((Date.parse(ev.end)-Date.parse(ev.date))/86400000)+1>60){toast('일정 기간은 최대 60일까지예요.');return;}
   if(!ev.title.trim()){toast('내용을 입력해 주세요.');$('eTitle').focus();return;}
   var wasEdit=!!S.editId,id=S.editId||tmpId(),ymd=ev.date;
-  var local={id:id,date:ymd,time:ev.time||'',title:ev.title.trim(),owner:ev.owner,by:S.role};
+  var local={id:id,date:ymd,end:ev.end||'',time:ev.time||'',title:ev.title.trim(),owner:ev.owner,by:S.role};
   S.dayYmd=ymd;$('dayTitle').textContent=longDate(ymd);
   resetForm(ymd);toast(wasEdit?'수정했습니다.':'저장했습니다.');
   mutate(function(){if(wasEdit)removeEvent(id);putEvent(local);},function(){return api('saveEvent',ev,S.ym,devId());});
@@ -1994,7 +2012,7 @@ function renderDept(){
   var d=S.data,list=$('deptList');clear(list);
   var showPast=prefGet('pastoral_deptpast')==='1',hiddenN=0,pastN=0,groups={};
   d.dept.forEach(function(x){
-    var past=!!(x.date&&x.date<d.today);
+    var past=!!(x.date&&endOf(x)<d.today);
     if(past){pastN++;if(!showPast){hiddenN++;return;}}                // 날짜가 지난 일정은 숨김
     (groups[x.dept]=groups[x.dept]||[]).push(x);
   });
@@ -2009,9 +2027,9 @@ function renderDept(){
     g.appendChild(h);
     var box=el('div','grp');
     arr.forEach(function(x){
-      var r=el('div','deptRow'+(x.date&&x.date<d.today?' past':''));if(x.evId)r.setAttribute('data-nk','e'+x.evId);
+      var r=el('div','deptRow'+(x.date&&endOf(x)<d.today?' past':''));if(x.evId)r.setAttribute('data-nk','e'+x.evId);
       var dtx=el('span','tx',x.work);r.appendChild(dtx);
-      r.appendChild(el('span','dt',x.date?shortMD(x.date)+' '+DOW[dowOf(x.date)]+(x.time?' '+x.time:''):x.dateText));
+      r.appendChild(el('span','dt',x.date?(x.end&&x.end>x.date?rangeTxt(x)+' ('+nightsTxt(x)+')':shortMD(x.date)+' '+DOW[dowOf(x.date)])+(x.time?' '+x.time:''):x.dateText));
       if(mine(x.by)){
         var bt=el('button','x','✕');bt.type='button';bt.setAttribute('aria-label','삭제');
         if(isTmp(x.id))bt.disabled=true;
@@ -2032,15 +2050,18 @@ function renderDept(){
   });
 }
 function addDept(){
-  var v={dept:$('dDept').value,work:$('dWork').value.trim(),date:$('dDate').value,time:tpGet('dTime')};
+  var v={dept:$('dDept').value,work:$('dWork').value.trim(),date:$('dDate').value,end:$('dEnd').value,time:tpGet('dTime')};
   if(!v.dept){toast('부서를 선택해 주세요.');return;}
   if(!v.work){toast('사역을 입력해 주세요.');return;}
-  if(!v.date){toast('일정(날짜)을 선택해 주세요.');return;}
+  if(!v.date){toast('시작일을 선택해 주세요.');return;}
+  if(v.end&&v.end<v.date){toast('종료일은 시작일보다 빠를 수 없어요.');return;}
+  if(v.end===v.date)v.end='';
+  if(v.end&&Math.round((Date.parse(v.end)-Date.parse(v.date))/86400000)+1>60){toast('일정 기간은 최대 60일까지예요.');return;}
   var id=tmpId(),eid=tmpId();
-  $('dWork').value='';$('dDate').value='';tpSet('dTime','');toast('추가했습니다. 이번 주·월별 사역에도 기록돼요.');
+  $('dWork').value='';$('dDate').value='';$('dEnd').value='';tpSet('dTime','');toast('추가했습니다. 이번 주·월별 사역에도 기록돼요.');
   mutate(function(){
-    S.data.dept.push({id:id,dept:v.dept,work:v.work,date:v.date,dateText:v.date,by:S.role,evId:eid,time:v.time});
-    putEvent({id:eid,date:v.date,time:v.time,title:v.dept+' · '+v.work,owner:S.role,by:S.role,at:nowStr()});
+    S.data.dept.push({id:id,dept:v.dept,work:v.work,date:v.date,end:v.end||'',dateText:v.date,by:S.role,evId:eid,time:v.time});
+    putEvent({id:eid,date:v.date,end:v.end||'',time:v.time,title:v.dept+' · '+v.work,owner:S.role,by:S.role,at:nowStr()});
   },function(){return api('saveDept',v,S.ym,devId());});
 }
 
@@ -2193,7 +2214,7 @@ function init(){
   $('prevM').addEventListener('click',function(){goMonth(addMonth(S.ym,-1));});
   $('nextM').addEventListener('click',function(){goMonth(addMonth(S.ym,1));});
   $('todayM').addEventListener('click',function(){goMonth(S.data.today.substring(0,7));});
-  $('eSave').addEventListener('click',saveEvent);
+  $('eSave').addEventListener('click',saveEvent);linkRange('eDate','eEnd');linkRange('dDate','dEnd');
   function closeDay(){$('dayModal').classList.remove('show');
     if(S.dayYmd)markRead((S.data.feed||[]).filter(function(f){return f.k!=='memo'&&f.date===S.dayYmd;}).map(fkey));}
   $('eClose').addEventListener('click',closeDay);
@@ -2304,7 +2325,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=33,MIN_SERVER=21;
+var CLIENT_VER=34,MIN_SERVER=24;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
