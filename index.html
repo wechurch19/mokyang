@@ -218,6 +218,7 @@
   .frm textarea{min-height:112px;resize:vertical;line-height:1.6}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .chip.cont{opacity:.78}
+  .day.pastDay .items{opacity:.62}
   .dayEvt .rg{font:600 12px var(--mono);color:var(--acc);white-space:nowrap}
   .btn{border:0;border-radius:999px;padding:12px 22px;background:var(--ink);color:#fff;font-weight:800;letter-spacing:-.01em;transition:transform .06s,filter .08s}
   .btn:hover{filter:brightness(1.18)}
@@ -502,7 +503,11 @@
   <nav class="extBar" id="extBar" aria-label="다른 앱 바로가기"></nav>
   <main>
     <section class="card" id="weekCard">
-      <h2><span class="no">01</span>이번 주 사역 <span class="lab" id="weekLabel"></span><button class="secNew" id="newWeek" type="button" hidden></button></h2>
+      <h2><span class="no">01</span><span id="weekTitle">이번 주</span> 사역 <span class="lab" id="weekLabel"></span><button class="secNew" id="newWeek" type="button" hidden></button></h2>
+      <div class="calHead">
+        <div class="grp"><button class="navBtn" id="prevW" type="button" aria-label="이전 주">← 이전 주</button><button class="navBtn" id="nextW" type="button" aria-label="다음 주">다음 주 →</button></div>
+        <button class="navBtn" id="todayW" type="button" hidden>이번 주로</button>
+      </div>
       <div id="weekBody"></div>
     </section>
 
@@ -724,7 +729,7 @@
 
 <script>
 /* ★ 주소를 코드에 직접 넣어 두고 싶다면 따옴표 안에 /exec 주소를 붙여 넣으세요. 비워 두면 처음 실행할 때 화면에서 입력받아 기기에 저장합니다. */
-var APP_URL = 'https://script.google.com/macros/s/AKfycbyLVViitRygqjV5pxFwhAOv6_QsG2Ls9bm-5LH1NGojpZoNImfsTbyWnTgqFkUyOxNV/exec';
+var APP_URL = 'https://script.google.com/macros/s/AKfycbzHDSBU01q4PD8g_5BUg5np7GwEnVDIRoWFB5YP3HjvdKvs5xyBp55hxQL8ZBlZLUmq/exec';
 
 /* 서버(구글 스크립트) 연결: 화면은 GitHub에서 즉시 뜨고, 데이터만 서버에서 받아옵니다. */
 window.PA = (function () {
@@ -945,7 +950,7 @@ function enterApp(init){
   bootLock(false);
   $('login').hidden=true;$('app').hidden=false;
   $('whoami').textContent=S.role;$('eOwner').value=S.role;
-  S.ym=null;S.data=null;S.notes=[];S.inflight=0;S.noteInflight=0;resetNote();renderNotes();
+  S.ym=null;S.data=null;S.wkOff=0;S.notes=[];S.inflight=0;S.noteInflight=0;resetNote();renderNotes();
   if(!wasOpen)window.scrollTo(0,0);
   if(init&&init.snap){
     S.notes=init.notes||[];applySnap(init.snap);renderNotes();
@@ -963,7 +968,7 @@ function logout(msg){
   if(S.token&&!msg)disablePush();   // 직접 로그아웃하면 이 기기로는 알림을 보내지 않습니다 (시간이 지나 풀린 경우는 계속 받음)
   if(S.token)call('logout',S.token).then(function(){},function(){});
   S.pushSynced=false;
-  S.token=null;S.role=null;S.data=null;S.notes=[];store('tok',null);store('role',null);
+  S.wkOff=0;S.token=null;S.role=null;S.data=null;S.notes=[];store('tok',null);store('role',null);
   clear($('noteList'));clear($('memoList'));$('noteText').value='';$('memoText').value='';
   ['dayModal','memoModal','pinModal','attModal','sgModal'].forEach(function(i){$(i).classList.remove('show');});AT.rec={};AT.q={};AT.pk={};AT.pend=0;AT.loaded='';
   $('app').hidden=true;$('login').hidden=false;$('loginNote').textContent=msg||'';
@@ -1877,15 +1882,39 @@ function dropUpcoming(kind,id){
 }
 
 /* ---------- 이번 주 ---------- */
+var wkLoading={};
+function ymdAdd(ymd,n){var p=ymd.split('-'),d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n));return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
+function weekLabelOf(a,b){var s=a.split('-'),e=b.split('-'),o=s[0].substring(2)+'.'+(+s[1])+'.'+(+s[2])+'~';
+  if(s[0]!==e[0])o+=e[0].substring(2)+'.'+(+e[1])+'.'+(+e[2]);else if(s[1]!==e[1])o+=(+e[1])+'.'+(+e[2]);else o+=(+e[2]);return o;}
+/** 보고 있는 주(0=이번 주, -1=지난 주, +1=다음 주 …)의 일정. 이번 주는 서버가 준 목록, 다른 주는 달력 데이터에서 뽑습니다. */
+function weekData(){
+  var d=S.data,off=S.wkOff||0;
+  if(!off)return {start:d.weekStart,end:d.weekEnd,label:d.weekLabel,items:d.weekItems,ready:true};
+  var st=ymdAdd(d.weekStart,off*7),en=ymdAdd(st,6),keys=[st.substring(0,7)];
+  if(en.substring(0,7)!==keys[0])keys.push(en.substring(0,7));
+  var ready=true,seen={},items=[];
+  keys.forEach(function(k){
+    var m=d.months[k];
+    if(!m){ready=false;if(!wkLoading[k]){wkLoading[k]=1;api('loadMonth',k).then(function(r){mergeMonths(r.months);wkLoading[k]=0;renderWeek();}).catch(function(e){wkLoading[k]=0;fail(e);});}return;}
+    m.forEach(function(e){if(!seen[e.id]&&e.date<=en&&endOf(e)>=st){seen[e.id]=1;items.push({kind:'event',id:e.id,date:e.date,end:e.end||'',time:e.time,text:e.title,who:e.owner});}});
+  });
+  items.sort(cmpItem);
+  return {start:st,end:en,label:weekLabelOf(st,en),items:items,ready:ready};
+}
+function cmpItem(a,b){var x=a.date+' '+(a.time||''),y=b.date+' '+(b.time||'');return x<y?-1:x>y?1:0;}
+function weekTitleOf(off){return off===0?'이번 주':off===-1?'지난 주':off===1?'다음 주':off<0?(-off)+'주 전':off+'주 후';}
 function renderWeek(){
   var d=S.data,body=$('weekBody');clear(body);
-  $('weekLabel').textContent='('+d.weekLabel+')';
-  var by={};d.weekItems.forEach(function(it){eachDay(it.date<d.weekStart?d.weekStart:it.date,endOf(it)>d.weekEnd?d.weekEnd:endOf(it),function(k){(by[k]=by[k]||[]).push(it);});});
-  var p=d.weekStart.split('-'),base=Date.UTC(+p[0],+p[1]-1,+p[2]);
+  var off=S.wkOff||0,w=weekData();
+  $('weekTitle').textContent=weekTitleOf(off);$('todayW').hidden=!off;
+  $('weekLabel').textContent='('+w.label+')';
+  if(!w.ready){for(var q=0;q<3;q++)body.appendChild(el('div','skelbar'));return;}
+  var by={};w.items.forEach(function(it){eachDay(it.date<w.start?w.start:it.date,endOf(it)>w.end?w.end:endOf(it),function(k){(by[k]=by[k]||[]).push(it);});});
+  var p=w.start.split('-'),base=Date.UTC(+p[0],+p[1]-1,+p[2]);
   for(var i=0;i<7;i++){
     var t=new Date(base+i*86400000);
     var ymd=t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate());
-    var row=el('div','day'+(ymd===d.today?' today':''));
+    var row=el('div','day'+(ymd===d.today?' today':'')+(ymd<d.today?' pastDay':''));
     var dl=el('div','dl');dl.appendChild(el('b','',String(t.getUTCDate())));
     dl.appendChild(el('span','',DOW[t.getUTCDay()]+' · '+DOWE[t.getUTCDay()]));
     var items=el('div','items'),list=by[ymd]||[];
@@ -1900,6 +1929,7 @@ function renderWeek(){
     row.appendChild(dl);row.appendChild(items);body.appendChild(row);
   }
 }
+function moveWeek(n){S.wkOff=n===0?0:(S.wkOff||0)+n;renderWeek();}
 
 /* ---------- 달력 ---------- */
 function renderCalendar(){
@@ -2214,6 +2244,7 @@ function init(){
   $('prevM').addEventListener('click',function(){goMonth(addMonth(S.ym,-1));});
   $('nextM').addEventListener('click',function(){goMonth(addMonth(S.ym,1));});
   $('todayM').addEventListener('click',function(){goMonth(S.data.today.substring(0,7));});
+  $('prevW').addEventListener('click',function(){moveWeek(-1);});$('nextW').addEventListener('click',function(){moveWeek(1);});$('todayW').addEventListener('click',function(){moveWeek(0);});
   $('eSave').addEventListener('click',saveEvent);linkRange('eDate','eEnd');linkRange('dDate','dEnd');
   function closeDay(){$('dayModal').classList.remove('show');
     if(S.dayYmd)markRead((S.data.feed||[]).filter(function(f){return f.k!=='memo'&&f.date===S.dayYmd;}).map(fkey));}
@@ -2325,7 +2356,7 @@ window.warmServer=function(force){
   if(!window.PA.url()||(!force&&Date.now()-__wl<20000))return;
   __wl=Date.now();window.PA.call('warm',[]).then(checkVer,function(){});
 };
-var CLIENT_VER=34,MIN_SERVER=24;
+var CLIENT_VER=35,MIN_SERVER=24;
 window.__checkVer=function(r){checkVer(r);};
 function checkVer(r){
   var t=$('verTag'),v=r&&r.ver;
